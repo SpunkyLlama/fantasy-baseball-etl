@@ -85,7 +85,8 @@ A builder stages by folder or with `git add -u`, never by one of these names
 `.claude/builder-profiles.json`, `.claude/agents/**`,
 `.claude/memory/PROJECT-RULES.md`, `.github/workflows/**`, `sql/**`,
 `leagues.json`, `requirements*.txt`, `fantrax_scraper.py`, `fantrax_api.py`,
-`fantrax_api_load.py`, `load_*.py`, `csv_to_batches.py` and `CLAUDE.md`.
+`fantrax_api_load.py`, `load_*.py`, `savant_extract.py`, `csv_to_batches.py`
+and `CLAUDE.md`.
 Where this list and the settings file differ, the settings file wins.
 
 ## Tiers in this project
