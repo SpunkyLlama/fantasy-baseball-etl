@@ -30,8 +30,8 @@ ticket").
   passes: no hardcoded user path, no real name in any tracked file;
 - on a PR the code review covers: no blocking finding the manager upheld is
   still open (`session-rules`, `references/code-review.md`). Manager runs it.
-  The ruleset skill is `<the ETL repo's own ruleset: not written yet, see
-  CLAUDE.md "Known mess"; until it exists, copy tools-code-review as a start>`.
+  The ruleset skill is `tools-code-review` (central skills repo) until an
+  ETL ruleset exists (#33).
 
 Not covered by Green (do not claim it is): the Selenium scraper, the Supabase
 TRUNCATE/INSERT step, the Fantrax standings parser, the date helpers
