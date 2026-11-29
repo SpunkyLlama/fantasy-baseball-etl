@@ -82,6 +82,7 @@
       "Edit(fantrax_api.py)",
       "Edit(fantrax_api_load.py)",
       "Edit(load_*.py)",
+      "Edit(savant_extract.py)",
       "Edit(csv_to_batches.py)",
       "Edit(CLAUDE.md)",
       "Edit(.claude/memory/PROJECT-RULES.md)"
