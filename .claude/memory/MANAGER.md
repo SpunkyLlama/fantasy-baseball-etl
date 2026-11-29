@@ -8,7 +8,11 @@ alone. Rules are in the `session-rules` skill and in
 
 - First builder dispatched, merged and closed out on 2026-11-29: #24, PR #30.
   No builder is running.
-- Next dispatchable work waits on the planner: #31 is `Tier: unset`.
+- Next dispatchable work waits on the planner: #31 and #33 are `Tier: unset`.
+- `PROJECT-RULES.md` is accepted (#29 closed, PRs #34-#36, #38). The code
+  review uses `tools-code-review` until the ETL ruleset (#33) exists.
+- Builders' settings: 50 deny rules, including `Edit(savant_extract.py)`
+  (#39). A dry run on 2026-11-29 confirmed it is passed to builders.
 - `gh` is on PATH as of 2026-11-29 (logged in as `SpunkyLlama`).
 - Python: the window's default is 3.14. Before a dispatch, put the `etl311`
   conda env (Python 3.11, matches CI) first on PATH in the same PowerShell
@@ -34,8 +38,7 @@ None from builders.
   rules, no profile). Record: #24 comments.
 - Re-proof and merge of PR #30: scope by `gh pr diff --name-only`, local
   pytest 104 passed, CI CLEAN, code review at `low` against
-  `tools-code-review` (owner's word, standing in until #29 item 2 is
-  decided). No blocking finding; advisory F1 deferred to #31. Squash-merged
+  `tools-code-review` (owner's word; now the named ruleset, #34). No blocking finding; advisory F1 deferred to #31. Squash-merged
   as `14d1ea1` with `--match-head-commit`.
 - Closeout: builder stopped, `git cherry` all `-`, local branch deleted,
   remote branch auto-deleted, worktree and session removed.
@@ -43,8 +46,7 @@ None from builders.
 ## Waiting on the owner (pointer to NEEDS-OWNER.md)
 
 Decisions: keep the weekly Selenium job; keep `batches/*.sql` tracked; one
-planner across both baseball repos or one each. Also #29: the open lines in
-the draft `PROJECT-RULES.md`, including which ruleset the code review uses.
+planner across both baseball repos or one each.
 
 ## Queue entries raised
 
@@ -57,6 +59,12 @@ None by this session.
   (owner's word, recorded on #24).
 - 2026-11-29: PR #30 reviewed against `tools-code-review` (owner's word in
   the manager session, recorded on PR #30).
+- 2026-11-29: #29 closed. Owner's picks: item 2 `tools-code-review` (#34);
+  item 5 add `savant_extract.py` to "Always parks"; item 7 limit haiku;
+  item 8 a single stage ticket goes at its own tier (#35). Date helpers moved
+  to covered in `PROJECT-RULES.md` (#36) and `CLAUDE.md` (#37). The deny
+  rule for `savant_extract.py` was written by the owner (#39) and listed in
+  `PROJECT-RULES.md` (#38).
 
 ## Lessons
 
@@ -67,3 +75,9 @@ None by this session.
   worktree. Leave the worktree folder before closeout.
 - A builder's settings refuse `gh pr diff`; the manager checks scope at
   re-proof.
+- An owner's uncommitted edit lives in the working copy only. Committing it
+  to a branch and switching back to `main` removes it from the checkout
+  that `dispatch.ps1` reads, until the PR merges. Do not dispatch in that
+  gap.
+- Claude never writes a settings file, even at the owner's request. It may
+  commit the owner's own edit unchanged, at the owner's request.
