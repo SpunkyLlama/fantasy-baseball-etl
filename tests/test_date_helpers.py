@@ -94,8 +94,8 @@ def test_period_38_is_2026_05_01():
 
 
 def test_period_numeric_string_works():
-    assert lsa._period_to_date("38") == datetime.datetime(2026, 5, 1)
-    assert lsa._period_to_date(" 38 ") == datetime.datetime(2026, 5, 1)
+    assert lsa._period_to_date("38") == lsa.SEASON_START + datetime.timedelta(days=37)
+    assert lsa._period_to_date(" 38 ") == lsa.SEASON_START + datetime.timedelta(days=37)
 
 
 def test_period_none_is_none():
@@ -117,7 +117,7 @@ def test_period_zero_and_negative_give_dates_before_season_start():
 def test_period_float_is_truncated():
     # PINNED: int() truncates a float, so 38.9 is period 38. The string "38.0"
     # gives None instead (see above).
-    assert lsa._period_to_date(38.9) == datetime.datetime(2026, 5, 1)
+    assert lsa._period_to_date(38.9) == lsa.SEASON_START + datetime.timedelta(days=37)
 
 
 # ── _excel_serial ─────────────────────────────────────────────────────────────
