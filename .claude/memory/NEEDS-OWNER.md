@@ -30,14 +30,6 @@ follows them: two sections, `### [ ] Title`, `- Label: value` fields.)
 - Blocks: the choice whether the repo stays public
 - Raised: 2026-11-24 by Claude (planner)
 
-### [ ] Who may merge a builder's PR in this repo?
-- Ticket: none yet
-- Context: The owner chose that the manager merges when the owner invokes the dispatch skill. Merged code runs against live Supabase on the next schedule (Savant daily, Fantrax weekly) without anyone pressing Run.
-- Options: (a) the manager merges every green PR in a dispatch session, except PRs that touch the paths listed under "Always parks" in PROJECT-RULES.md, which the owner merges one at a time; (b) the manager merges every green PR in a dispatch session, with no exceptions; (c) the owner merges every PR
-- Recommended: (a), because it gives builders the speed the owner asked for on tests and docs while keeping the code that touches the live database behind a person
-- Blocks: the manager's settings file and PROJECT-RULES.md
-- Raised: 2026-11-24 by Claude (planner)
-
 ### [ ] One planner across both baseball repos, or one each?
 - Ticket: none yet
 - Context: `hod-decision-engine` is a second repo that reads the same Supabase tables. A shared planner and one shared queue are what the plugin's handoff doc recommends.
@@ -47,32 +39,3 @@ follows them: two sections, `### [ ] Title`, `- Label: value` fields.)
 - Raised: 2026-11-24 by Claude (planner)
 
 ## Actions
-
-### [ ] Branch protection on the ETL repo and ClaudeModBods
-- Ticket: none yet
-- Steps:
-  1. In GitHub, open each repo's Settings, then Rules, then add a branch ruleset for `main`
-  2. Require a pull request before merging, and require the status check `pytest` (ETL) or `tests` (ClaudeModBods)
-  3. Do not tick "Allow bypassing", so the rule applies to the owner too, unless you want to keep a bypass
-- Context: neither repo has protection today. Builders push branches and open PRs; protection is what makes the required check binding, not just advisory.
-- Blocks: dispatching any builder
-- Raised: 2026-11-24 by Claude (planner)
-
-### [ ] Check the old database credentials were rotated
-- Ticket: none yet
-- Steps:
-  1. In the Supabase dashboard, open the project's database settings and look at when the database password was last changed
-  2. If it predates the commit that exposed credentials, reset it and update the `SUPABASE_PASSWORD` GitHub secret
-- Context: an earlier commit exposed database credentials. The owner says it is handled; an agent has not verified it, and cannot. The plugin's own handoff says to do this before any other work.
-- Blocks: nothing in code, but his setup says do it first
-- Raised: 2026-11-24 by Claude (planner)
-
-### [ ] Delete `master` and the merged remote branches in the web UI
-- Ticket: none yet
-- Steps:
-  1. In GitHub, open the ETL repo's Branches page
-  2. Delete `master` (approved 2026-11-15) and each branch already merged into `main`
-  3. In Settings, then General, turn on "Automatically delete head branches"
-- Context: a cloud session gets a 403 deleting remote branches. A manager session on the Windows machine could, but the owner deletes `master`.
-- Blocks: nothing
-- Raised: 2026-11-24 by Claude (planner)
