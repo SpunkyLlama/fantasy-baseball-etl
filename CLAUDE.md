@@ -149,9 +149,12 @@ What the suite covers (`tests/`):
   sent to Supabase.
 - `test_fantrax_batches.py` — `sql_val`, league detection, and the round trip
   between `csv_to_batches.py` (writer) and `load_supabase_actions.py` (parser).
+- `test_date_helpers.py` — `_parse_date`, `_period_to_date` and `_excel_serial`
+  in `load_supabase_actions.py`, with hand-worked expected values. Cases marked
+  `PINNED` record today's behaviour where it may be surprising (#30).
 
-Not covered: the Selenium scraper, the Supabase `TRUNCATE`/`INSERT` step, the
-Fantrax standings parser, and the date helpers. When you change a column map
+Not covered: the Selenium scraper, the Supabase `TRUNCATE`/`INSERT` step and
+the Fantrax standings parser. When you change a column map
 or alias, update the tests in the same PR. If a test and the loader disagree,
 find out which one is wrong before touching either.
 
