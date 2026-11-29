@@ -33,8 +33,9 @@ ticket").
   ETL ruleset exists (#33).
 
 Not covered by Green (do not claim it is): the Selenium scraper, the Supabase
-TRUNCATE/INSERT step, the Fantrax standings parser, the date helpers
-(`CLAUDE.md`). A PR that changes one of those parks at the owner.
+TRUNCATE/INSERT step and the Fantrax standings parser (`CLAUDE.md`). A PR that
+changes one of those parks at the owner. The date helpers in
+`load_supabase_actions.py` are covered since #30 (`tests/test_date_helpers.py`).
 
 ## Never, in this project
 
