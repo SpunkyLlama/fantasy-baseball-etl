@@ -4,7 +4,7 @@ Where the work stands, so a new session can resume from the repository
 alone. Rules are in the `session-rules` skill and in
 `PROJECT-RULES.md`; this file is state.
 
-Last state-back: 2026-11-29 (second).
+Last state-back: 2026-11-29 (third).
 
 ## START HERE
 
@@ -17,10 +17,8 @@ Last state-back: 2026-11-29 (second).
    - When the owner has pasted the `v_player_projections` SQL into
      SpunkyLlama/hod-decision-engine#1: read it and post a verdict per
      Savant column there (null kept as not qualified, or null read as 0).
-   - Gap noted, not ticketed: the Supabase TRUNCATE/INSERT step in
-     `load_supabase_actions.py` is on `CLAUDE.md`'s not-covered list but
-     in no stage. Decide whether it is a ticket (it would need a fake
-     `psycopg2`), then ticket it or drop it.
+   - When #52 merges: tell the owner that #53 (owner-led loader fix) can
+     start, and that it flips #52's two `PINNED` cases.
    - If the manager asks: read a builder's PR against its ticket and
      answer no breach or plan breach.
 
@@ -47,17 +45,22 @@ None yet.
 
 | Milestone | Tier | Tickets | State |
 |---|---|---|---|
-| Stage A: Close the test gaps | medium | #31 (low), #44 (low), #45 (medium) | #31 done (PR #43). #44, #45 briefed; the owner said dispatch A, relayed to the manager as a report; dispatch needs the owner's go in the manager's session. |
+| Stage A: Close the test gaps | medium | #31 (low), #44 (low), #52 (medium), #45 (medium) | #31 done (PR #43, merged before the manager's re-proof; re-proof posted after, clean). #44, #52, #45 briefed, not dispatched: the manager confirmed they wait on the owner's go in its session. Suggested order #44, #52, #45. |
 | Stage B: Savant null handling | low | #47 (low), #48 (owner-led) | #47 briefed, ready. #48 is the owner's Power BI checklist. Decision Engine part: SpunkyLlama/hod-decision-engine#1 (Tier: unset, that repo's), waits on the owner's paste of the view SQL. |
 
-`PROJECT-RULES.md` Stages matches this table since PR #50.
+Not in a stage: #33 (medium) in build since 2026-11-29 (worktree
+`ticket-33-etl-ruleset`); #53 (owner-led) waits on #52.
+
+`PROJECT-RULES.md` Stages matched this table at PR #50; it does not yet
+list #52. Propose that line to the owner with the next rules change.
 
 ## Sweeps
 
 - 2026-11-29, `CLAUDE.md` Testing not-covered list against stage A:
   scraper to #45, standings parser to #44 (it is in `csv_to_batches.py`,
-  not the loader), Supabase TRUNCATE/INSERT step not ticketed (START
-  HERE).
+  not the loader), Supabase TRUNCATE/INSERT step to #52. Reading it found
+  two behaviour gaps (TRUNCATE committed before INSERT; exit 0 on a
+  row-count mismatch), now #53.
 - 2026-11-29, Stage B downstream: this repo holds no Power BI source and
   no SQL over `savant_metrics`. The Decision Engine is one `index.html`
   reading the view `v_player_projections`; its own `parseFloat(x)||0` at
@@ -70,15 +73,17 @@ None yet.
 | #31 | low | advisory F1, review of PR #30 | done, PR #43 |
 | #44 | low | stage A sweep | issuecomment-7260665520 |
 | #45 | medium | stage A sweep | issuecomment-7260666442 |
-| #33 | medium | owner decision in #29, item 2 | issuecomment-7260584833 |
+| #33 | medium | owner decision in #29, item 2 | issuecomment-7260584833 (in build) |
 | #47 | low | Stage B scope | issuecomment-7260958010 |
+| #52 | medium | stage A sweep (TRUNCATE/INSERT) | issuecomment-7261162239 |
+| #53 | none (owner-led) | #52's reading, owner decision | the ticket body is the plan |
 
 ## Queue entries raised
 
 - To the manager, for when the #33 draft lands: Action, commit the ETL
-  code-review ruleset.
-- To the manager, now: Action, paste the `v_player_projections` SQL into
-  hod-decision-engine#1.
+  code-review ruleset. The manager will enter it then.
+- Paste the `v_player_projections` SQL into hod-decision-engine#1:
+  entered in the queue by the manager, 2026-11-29.
 
 ## Asked by the manager
 
@@ -98,6 +103,11 @@ All 2026-11-29, by the owner in the planner session:
 - `PROJECT-RULES.md` updated from #49 on the owner's go (PR #50).
 - Mod and plugin lessons go to ClaudeModBods (above). This session's
   plugin lessons moved there: ClaudeModBods#48.
+- After #52 lands, change the loader: one transaction per table, a
+  non-zero exit on a failed table or a row-count mismatch, `pipefail` on
+  the workflow step. Record: #53, issuecomment-7261187570. Planner's
+  default in #53, open to the owner: a failed table rolls back and the
+  run goes on to the next table.
 
 ## Lessons
 
@@ -108,3 +118,10 @@ ETL-only; plugin and tooling lessons are in ClaudeModBods#48.
   code under test always parks, so a found bug is pinned, not fixed.
 - Check where downstream logic actually lives before scoping an audit:
   here it was a Supabase view, not the repo that reads it.
+- Before briefing a change to a code file, check the builders' deny rules
+  in `.claude/builders.settings.json` (read only). `Edit(load_*.py)` and
+  `Edit(.github/workflows/**)` are denied, so a change to the loader or a
+  workflow is owner-led, never a builder's ticket (#53).
+- Reading code for a test gap can surface behaviour gaps. Ticket the
+  tests to pin today's behaviour, and put the behaviour change to the
+  owner as its own decision and ticket (#52, #53).
