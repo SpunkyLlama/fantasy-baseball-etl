@@ -1,10 +1,7 @@
 # PROJECT-RULES
 
-DRAFT for the owner to review, edit and copy by hand to
-`<ETL main checkout>/.claude/memory/PROJECT-RULES.md`. No agent writes this
-file in the repo (his setup rule). Drafted 2026-11-24 from the repo's own
-`CLAUDE.md`, not from the owner's say-so on each line: every line is a
-proposal until the owner accepts it.
+Accepted by the owner on 2026-11-29 (#29). Only the owner edits this file;
+an agent proposes text in an issue or a queue entry.
 
 This project's own rules for planner, builder manager and builders. The
 rules that are the same in every project are in the `session-rules`
@@ -23,7 +20,9 @@ ticket").
 - `.venv/Scripts/python.exe -m pytest -q` (a builder may run it, exactly as
   typed: one command, from the worktree's top, no `cd`, no chain). The `.venv`
   is made in each worktree by the `setup` lines in `dispatch.json`. A builder
-  never runs `pip install` (`session-rules`): a package the brief needs parks;
+  never runs `pip install` (`session-rules`): a package the brief needs parks.
+  The manager session is started from a shell with Python 3.11 active, so the
+  `.venv` matches CI. (`CLAUDE.md`'s `pytest -q` is the same suite.);
 - when a column map or alias changes, the tests change in the same PR
   (`CLAUDE.md`, "Testing / Green");
 - the privacy guard `tests/test_no_user_paths.py` stays in the suite and
@@ -55,8 +54,8 @@ TRUNCATE/INSERT step, the Fantrax standings parser, the date helpers
 - "Fix" the local-only legacy scripts (`load_local.py`, `load_supabase.py`,
   `direct_transfer.py`, `verify_counts.py`, `diagnose_cols.py`) as a side
   effect of other work.
-- Delete a branch other than a merged one the manager is told to delete, and
-  never `master` (the owner deletes it, in the web UI).
+- Delete a branch, except a merged one the owner names. Merged PR branches on
+  GitHub are deleted automatically.
 
 ## Always parks, in this project
 
@@ -64,9 +63,9 @@ Each of these goes to the owner as a Decision or an Action, and the builder
 stops there:
 
 - Any PR that touches `.github/workflows/**`, `sql/**`, `fantrax_scraper.py`,
-  `fantrax_api.py`, `fantrax_api_load.py`, `load_*.py`, `csv_to_batches.py`,
-  `leagues.json`, `requirements*.txt`, `CLAUDE.md` or `.claude/**`. **The
-  manager does not merge these; the owner does, one PR at a time.** Merged
+  `fantrax_api.py`, `fantrax_api_load.py`, `load_*.py`, `savant_extract.py`,
+  `csv_to_batches.py`, `leagues.json`, `requirements*.txt`, `CLAUDE.md` or
+  `.claude/**`. **The manager does not merge these; the owner does, one PR at a time.** Merged
   code in these paths runs against live Supabase on the next schedule with
   nobody pressing Run.
 - Any database write, and any apply of a `sql/*.sql` file.
@@ -75,14 +74,34 @@ stops there:
 - Any read of Fantrax or Baseball Savant by an agent session. For Savant, read
   `robots.txt` in a call of its own first (`session-rules`).
 
+## Names a builder's deny rule holds
+
+A builder stages by folder or with `git add -u`, never by one of these names
+(`session-rules`, "Command forms"). The full list is `permissions.deny` in
+`.claude/builders.settings.json`; the file names in it are `.env`,
+`.claude/settings.json`, `.claude/settings.local.json`,
+`.claude/*.settings.json`, `.claude/dispatch.json`,
+`.claude/builder-profiles.json`, `.claude/agents/**`,
+`.claude/memory/PROJECT-RULES.md`, `.github/workflows/**`, `sql/**`,
+`leagues.json`, `requirements*.txt`, `fantrax_scraper.py`, `fantrax_api.py`,
+`fantrax_api_load.py`, `load_*.py`, `csv_to_batches.py` and `CLAUDE.md`.
+Where this list and the settings file differ, the settings file wins.
+
+## Tiers in this project
+
+Haiku never takes a ticket that touches an "Always parks" path, or a test
+that pins a column map.
+
 ## Stages
 
 | Stage | Tier | Tickets, in order | Waits on |
 |---|---|---|---|
-| A. Close the test gaps | medium | tickets to be written by the planner: scraper (offline, fake driver), standings parser, date helpers | nothing |
+| A. Close the test gaps | medium | #24 (date helpers, done in #30), then scraper (offline, fake driver) and standings parser tickets to be written by the planner | nothing |
 | B. Savant null handling | low | check that Decision Engine and Power BI treat a null percentile as "not qualified" (read-only audit; the other repo is out of this stage) | owner confirms scope |
 
-A stage's tier is never lower than its highest ticket.
+A stage's tier is never lower than its highest ticket. A single ticket of a
+stage, dispatched on its own, goes at its own tier; the stage's tier applies
+when the whole stage is dispatched at once.
 
 ## Goal texts
 
