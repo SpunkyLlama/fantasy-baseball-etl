@@ -68,16 +68,8 @@ None by this session.
 
 ## Lessons
 
-- In Windows PowerShell 5.1, never add `2>&1` to the `dispatch.ps1` call: git
-  writes progress to stderr, which then stops the script after the worktree
-  is made. Re-running without the redirect reuses the worktree.
-- `claude rm` gives EBUSY if the manager's own shell is still inside the
-  worktree. Leave the worktree folder before closeout.
+- Dispatch-plugin lessons (no `2>&1` on `dispatch.ps1`; leave the worktree
+  before `claude rm`; no dispatch while a settings PR is open; committing
+  the owner's settings edit unchanged): SpunkyLlama/ClaudeModBods#47.
 - A builder's settings refuse `gh pr diff`; the manager checks scope at
   re-proof.
-- An owner's uncommitted edit lives in the working copy only. Committing it
-  to a branch and switching back to `main` removes it from the checkout
-  that `dispatch.ps1` reads, until the PR merges. Do not dispatch in that
-  gap.
-- Claude never writes a settings file, even at the owner's request. It may
-  commit the owner's own edit unchanged, at the owner's request.
