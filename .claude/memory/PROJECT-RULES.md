@@ -29,8 +29,9 @@ ticket").
   passes: no hardcoded user path, no real name in any tracked file;
 - on a PR the code review covers: no blocking finding the manager upheld is
   still open (`session-rules`, `references/code-review.md`). Manager runs it.
-  The ruleset skill is `tools-code-review` (central skills repo) until an
-  ETL ruleset exists (#33).
+  The ruleset skill is `tools-code-review` (central skills repo) until
+  `etl-code-review` lands at `.claude/skills/etl-code-review/` in this
+  repo (#33; owner's decision 2026-11-29). The owner commits it.
 
 Not covered by Green (do not claim it is): the Selenium scraper, the Supabase
 TRUNCATE/INSERT step and the Fantrax standings parser (`CLAUDE.md`). A PR that
@@ -98,12 +99,16 @@ that pins a column map.
 
 | Stage | Tier | Tickets, in order | Waits on |
 |---|---|---|---|
-| A. Close the test gaps | medium | #24 (date helpers, done in #30), then scraper (offline, fake driver) and standings parser tickets to be written by the planner | nothing |
-| B. Savant null handling | low | check that Decision Engine and Power BI treat a null percentile as "not qualified" (read-only audit; the other repo is out of this stage) | owner confirms scope |
+| A. Close the test gaps | medium | #24 (done in #30), #31 (done in #43), #44 standings parser (low), #45 scraper offline (medium) | nothing |
+| B. Savant null handling | low | #47 ETL test: a blank percentile reaches Supabase as null (low); #48 Power BI check (owner-led) | nothing for #47; #48 is the owner's |
 
 A stage's tier is never lower than its highest ticket. A single ticket of a
 stage, dispatched on its own, goes at its own tier; the stage's tier applies
 when the whole stage is dispatched at once.
+
+Stage B's Decision Engine audit is SpunkyLlama/hod-decision-engine#1
+(Tier: unset). It belongs to that repo and is never dispatched from this
+project.
 
 ## Goal texts
 
@@ -115,6 +120,14 @@ when the whole stage is dispatched at once.
 
 - **A.** The scraper is Selenium: tests must run offline with a fake, never a
   live login. `conftest.py` already runs import-time scripts through `runpy`
-  with a fake `pybaseball`; reuse that pattern. A test that cannot fail does not
-  count: break the code once and show the failure.
-- **B.** Read-only. No Supabase access.
+  with a fake `pybaseball`; reuse that pattern (#45 fakes `selenium`,
+  `webdriver_manager` and `dotenv` the same way, so no `requirements*.txt`
+  change). A test that cannot fail does not count: break the code once and
+  show the failure. Fixtures are invented: never data from `batches/` or a
+  real export, which name other owners and teams. The code under test always
+  parks, so a bug a test finds is pinned as `PINNED` and reported, not fixed.
+  If the owner retires the weekly Selenium job, #45 closes undone.
+- **B.** No Supabase access by any agent. #47 is tests only. #48 is the
+  owner's, in Power BI Desktop. For the Decision Engine audit, the owner
+  pastes the `v_player_projections` SQL into hod-decision-engine#1 and the
+  planner reads it there (owner's decision 2026-11-29).
