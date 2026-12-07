@@ -4,7 +4,8 @@ Where the work stands, so a new session can resume from the repository
 alone. Rules are in the `session-rules` skill and in
 `PROJECT-RULES.md`; this file is state.
 
-Last state-back: 2026-11-29 (third).
+Last state-back: 2026-12-07. Nothing moved on the ETL tickets between
+2026-11-29 and 2026-12-07: no merge, no new comment, no dispatch.
 
 ## START HERE
 
@@ -18,7 +19,14 @@ Last state-back: 2026-11-29 (third).
      SpunkyLlama/hod-decision-engine#1: read it and post a verdict per
      Savant column there (null kept as not qualified, or null read as 0).
    - When #52 merges: tell the owner that #53 (owner-led loader fix) can
-     start, and that it flips #52's two `PINNED` cases.
+     start, and that it flips #52's two `PINNED` cases. Before #53 starts,
+     put the stale `EXPECTED` question to the owner: update the counts, or
+     a tolerance or minimum for player tables (#53,
+     issuecomment-7261422957). Without it, #53's honest exit turns the
+     weekly job red on its first run.
+   - When the manager has re-proofed the #33 draft: check that its
+     section 6 carries the owner's Q1 to Q4 answers
+     (#33, issuecomment-7261365317) before the owner commits it.
    - If the manager asks: read a builder's PR against its ticket and
      answer no breach or plan breach.
 
@@ -34,6 +42,17 @@ and applies it only on the owner's recorded go (as in #49).
 session-dispatch plugin, its skills or the mods go to ClaudeModBods as
 issues, never into this repo's files. This file holds ETL state only.
 
+**Which folder** (owner, 2026-12-07): mod work runs in a session started
+in the owner's local ClaudeModBods checkout (the folder is in the owner's
+private notes), never from this ETL clone or a scratch clone. This
+session plans the ETL; a mod item it finds becomes a ClaudeModBods issue,
+and the owner starts a mods-folder session to work it. Record:
+ClaudeModBods#49, issuecomment-7485437549.
+
+ClaudeModBods items this session raised: #48 (four plugin lessons), #49
+(readiness checklist for the planner and manager), #51 (load the plugins
+from a pinned submodule in ClaudeModBods).
+
 Tier labels on GitHub: `tier:low`, `tier:medium`. No `tier:high` yet:
 make it when a ticket first needs it.
 
@@ -48,8 +67,10 @@ None yet.
 | Stage A: Close the test gaps | medium | #31 (low), #44 (low), #52 (medium), #45 (medium) | #31 done (PR #43, merged before the manager's re-proof; re-proof posted after, clean). #44, #52, #45 briefed, not dispatched: the manager confirmed they wait on the owner's go in its session. Suggested order #44, #52, #45. |
 | Stage B: Savant null handling | low | #47 (low), #48 (owner-led) | #47 briefed, ready. #48 is the owner's Power BI checklist. Decision Engine part: SpunkyLlama/hod-decision-engine#1 (Tier: unset, that repo's), waits on the owner's paste of the view SQL. |
 
-Not in a stage: #33 (medium) in build since 2026-11-29 (worktree
-`ticket-33-etl-ruleset`); #53 (owner-led) waits on #52.
+Not in a stage: #33 (medium): the builder's draft is on #33
+(issuecomment-7261332232) and the owner settled its four open questions;
+it waits on the manager's re-proof, then the owner commits it. #53
+(owner-led) waits on #52 and on the `EXPECTED` question (START HERE).
 
 `PROJECT-RULES.md` Stages matched this table at PR #50; it does not yet
 list #52. Propose that line to the owner with the next rules change.
@@ -83,7 +104,11 @@ list #52. Propose that line to the owner with the next rules change.
 - To the manager, for when the #33 draft lands: Action, commit the ETL
   code-review ruleset. The manager will enter it then.
 - Paste the `v_player_projections` SQL into hod-decision-engine#1:
-  entered in the queue by the manager, 2026-11-29.
+  entered by the manager, 2026-11-29, in the main checkout's working copy
+  of the queue file; not on `main` as of 2026-12-07.
+- The #33 builder's denied-call entry (builders cannot run `gh pr diff`)
+  was forwarded to the manager unchanged on 2026-11-29; it reached the
+  planner by mistake (ClaudeModBods#48, item 4).
 
 ## Asked by the manager
 
@@ -108,6 +133,16 @@ All 2026-11-29, by the owner in the planner session:
   the workflow step. Record: #53, issuecomment-7261187570. Planner's
   default in #53, open to the owner: a failed table rolls back and the
   run goes on to the next table.
+- The #33 draft's open questions: Q1 (E22) blocking; Q2 (E4) advisory;
+  Q3 (E10) advisory; Q4 (E16) blocking for a step the PR adds or changes.
+  Record: #33, issuecomment-7261365317.
+
+By the owner, 2026-12-07, in the planner session:
+
+- Mod work runs from the local ClaudeModBods checkout (above). Record:
+  ClaudeModBods#49, issuecomment-7485437549.
+- The planner, manager and owner-queue plugins move into ClaudeModBods
+  as a git submodule pinned at `aefbc68`. Record: ClaudeModBods#51.
 
 ## Lessons
 
@@ -125,3 +160,10 @@ ETL-only; plugin and tooling lessons are in ClaudeModBods#48.
 - Reading code for a test gap can surface behaviour gaps. Ticket the
   tests to pin today's behaviour, and put the behaviour change to the
   owner as its own decision and ticket (#52, #53).
+- ETL findings can sit in ClaudeModBods `PLAN.md` (the stale `EXPECTED`
+  counts were there, from the owner's 2026-11-28 dry run, and on no ETL
+  ticket). Before planning a loader or workflow ticket, search that file
+  for the ETL, and copy what applies onto the ETL ticket.
+- Before briefing a command, check it is allowed in the builders'
+  settings, not only not denied: `gh pr diff`, named in the #33 brief, was
+  refused.
