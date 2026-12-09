@@ -39,3 +39,12 @@ follows them: two sections, `### [ ] Title`, `- Label: value` fields.)
 - Raised: 2026-11-24 by Claude (planner)
 
 ## Actions
+
+### [ ] Paste the v_player_projections view SQL into hod-decision-engine#1
+- Ticket: SpunkyLlama/hod-decision-engine#1 (Stage B, from fantasy-baseball-etl#47)
+- Steps:
+  1. In the Supabase dashboard, open SQL Editor, or Database, then Views, then `v_player_projections`
+  2. Copy the view's definition into a comment on hod-decision-engine#1
+- Context: the Decision Engine reads its Savant percentiles and precomputed scores (`format_flag`, `format_mult`, `pts_*`) from this view, and its SQL is in no repo. The owner decided agents do not read the database for it. Claude (planner) posts the verdicts once the SQL is on the ticket.
+- Blocks: the Decision Engine half of Stage B
+- Raised: 2026-11-29 by Claude (planner), entered by Claude (manager)
