@@ -434,9 +434,9 @@ def test_team_in_stats_but_not_in_points_gets_no_row(tmp_path):
 
 
 def test_team_in_points_but_not_in_stats_gets_blank_stat_columns(tmp_path):
-    # PINNED: a name mismatch between the two sections (a rename, a stray space
-    # that the parser did not strip) gives a row with blank GP and stats, not an
-    # error. That loads as NULLs.
+    # PINNED: a name mismatch between the two sections (a rename, or a difference
+    # inside the name, such as a doubled space) gives a row with blank GP and
+    # stats, not an error. That loads as NULLs.
     sections = {"pts_hit": (PTS_HIT_HDR, [pts_hit_row(TEAM_A), pts_hit_row(TEAM_B)]),
                 "stats_hit": (STATS_HIT_HDR, [stats_hit_row(TEAM_A)])}
     _, hit, _ = c2b.build_standings_batch_rows(sections)
