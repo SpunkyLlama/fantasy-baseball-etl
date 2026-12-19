@@ -14,23 +14,48 @@ follows them: two sections, `### [ ] Title`, `- Label: value` fields.)
 
 ## Decisions
 
-### [ ] Keep the weekly Selenium job?
-- Ticket: none yet
-- Context: Fantrax's Terms ban automated scraping and access other than through its published interfaces (8.6(g), 8.6(c), 8.7). The weekly job probably conflicts; the risk is to the owner's Fantrax account and league roles. The official API cannot yet replace it: the hitter and pitcher stat tables and transaction history are not documented there.
-- Options: (a) keep the job as it is for now and ask Fantrax in writing about the stat tables and transactions; (b) stop the weekly job now and live without those tables until the API covers them; (c) keep it only until the written answer arrives, then decide
-- Recommended: (c), because it keeps the stat tables flowing while the question to Fantrax is open, and gives a date to decide by
-- Blocks: the multi-league work, which uses the API only
-- Raised: 2026-11-24 by Claude (planner)
-
-### [ ] Keep `batches/*.sql` tracked in git?
-- Ticket: none yet
-- Context: 35 league-data SQL files are tracked in a public repo. `skip_scrape` reuses them. They are generated output.
-- Options: (a) keep them tracked, and decide separately whether the repo stays public; (b) stop tracking them and keep them as workflow artifacts, which means changing `skip_scrape`; (c) keep them tracked but move the repo to private
-- Recommended: (b), because the files are generated and public league data adds nothing to review
-- Blocks: the choice whether the repo stays public
-- Raised: 2026-11-24 by Claude (planner)
-
 ## Actions
+
+### [ ] Disable the weekly Fantrax workflow (etl.yml) before Monday 2026-12-21 11:00 UTC
+- Ticket: SpunkyLlama/fantasy-baseball-etl#61 (and #60)
+- Steps:
+  1. On GitHub, open the repository's Actions tab
+  2. In the list on the left, choose `Fantrax ETL - Weekly Supabase Load`
+  3. Open the `...` menu at the top right and choose `Disable workflow`
+  4. To check, run:
+     ```
+     gh workflow list --all
+     ```
+     The `etl.yml` row should read `disabled_manually`
+- Context: the owner decided on 2026-12-19 to pause the weekly run until #61's review is done. Each run replays Fantrax's internal `/fxpa/req` call and uploads its logs as artifacts of a public repo. No code changes, and turning it back on is one click (`Enable workflow`). The Fantrax tables in Supabase do not refresh while it is off. Agents never start, stop or change a workflow.
+- Blocks: nothing. It holds the weekly run until #61 is reviewed
+- Session: a10f912f-4e43-4d46-8260-0369fc507681
+- Raised: 2026-12-19 by Claude (manager), on the owner's decision
+
+### [ ] Ask Fantrax in writing about API coverage and the weekly export job
+- Ticket: SpunkyLlama/fantasy-baseball-etl#60
+- Steps:
+  1. Write to Fantrax support from the owner's own account, by email or the support form
+  2. Ask whether the official API (`/fxea/general/`) can give, for the owner's own leagues, per-player hitter and pitcher stats and transaction history, or whether that needs the separate agreement their Terms mention (8.6(c))
+  3. Ask whether a weekly automated download of the owner's own league exports, through the site's export buttons, is allowed under their Terms
+  4. When they reply, post a summary on #60, with no personal details, and decide there whether the job stays or stops
+- Context: the owner decided on 2026-12-19 to keep the weekly Selenium job until Fantrax answers in writing (#60). Until then the job is not widened, and new Fantrax work uses the API only.
+- Blocks: the keep-or-stop decision on the weekly Selenium job, and whether the API can replace it
+- Session: a10f912f-4e43-4d46-8260-0369fc507681
+- Raised: 2026-12-19 by Claude (manager)
+
+### [ ] Commit the ETL code-review ruleset (etl-code-review)
+- Ticket: SpunkyLlama/fantasy-baseball-etl#33
+- Steps:
+  1. Take the `SKILL.md` text from the fenced block in the draft comment on #33 (issuecomment-7261332232)
+  2. Write in the owner's Q1 to Q4 answers (#33, issuecomment-7261365317): rewrite section 6 as settled classes, and change the four `Open (Qn)` cells (E4, E10, E16, E22) to match
+  3. Optional: bring E20 and section 4 up to date. Since PR #57, the two standings parsing functions are tested; the standings branch of `main()` is not
+  4. Ask the planner to check section 6 before committing
+  5. Commit it as `.claude/skills/etl-code-review/SKILL.md`, and change the ruleset line under Green in `PROJECT-RULES.md` from `tools-code-review` to `etl-code-review`
+- Context: the builder's draft passed the manager's re-proof on 2026-12-19 (comment on #33): done condition met, and the three cited PRs (2, 3, 18) were spot-checked and match. The path is under `.claude/`, so only the owner commits it. `PROJECT-RULES.md` and `CLAUDE.md` also still list the standings parser as not covered by Green (PR #57), which is the owner's to update.
+- Blocks: reviews switching from the stand-in `tools-code-review` to this repo's own ruleset
+- Session: a10f912f-4e43-4d46-8260-0369fc507681
+- Raised: 2026-11-29 by Claude (planner), entered 2026-12-19 by Claude (manager)
 
 ### [ ] Paste the v_player_projections view SQL into hod-decision-engine#1
 - Ticket: SpunkyLlama/hod-decision-engine#1 (Stage B, from fantasy-baseball-etl#47)
