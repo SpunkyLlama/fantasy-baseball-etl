@@ -30,14 +30,6 @@ follows them: two sections, `### [ ] Title`, `- Label: value` fields.)
 - Blocks: the choice whether the repo stays public
 - Raised: 2026-11-24 by Claude (planner)
 
-### [ ] One planner across both baseball repos, or one each?
-- Ticket: none yet
-- Context: `hod-decision-engine` is a second repo that reads the same Supabase tables. A shared planner and one shared queue are what the plugin's handoff doc recommends.
-- Options: (a) one planner for both repos, with one queue in the ETL repo that sessions in both repos read through the `queues` setting; (b) one planner and one queue per repo
-- Recommended: (a), because the Decision Engine's work depends on the ETL's tables
-- Blocks: the `queues` setting and the second repo's setup
-- Raised: 2026-11-24 by Claude (planner)
-
 ## Actions
 
 ### [ ] Paste the v_player_projections view SQL into hod-decision-engine#1
