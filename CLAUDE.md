@@ -193,7 +193,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-What the suite covers (`tests/`):
+What the suite covers (`tests/`, 155 tests as of 2026-12-20, none skipped):
 - `test_savant_pipeline.py` — runs `savant_extract.py` and
   `load_savant_to_supabase.py` end to end. Both are import-time scripts, so
   `conftest.py` runs them with `runpy`, a fake `pybaseball` in `sys.modules`,
@@ -204,9 +204,31 @@ What the suite covers (`tests/`):
 - `test_date_helpers.py` — `_parse_date`, `_period_to_date` and `_excel_serial`
   in `load_supabase_actions.py`, with hand-worked expected values. Cases marked
   `PINNED` record today's behaviour where it may be surprising (#30).
+  `test_period_38_is_2026_05_01` depends on `SEASON_START` (2026-03-25) and
+  will fail when it moves to the 2027 season. That is deliberate: update the
+  constant and the test together, never the test alone.
+- `test_standings_parser.py` — the Fantrax standings parser in
+  `csv_to_batches.py` (#44): the pinned standings headers (they are Supabase
+  column names), section parsing and the batch rows built from them. Cases
+  marked `PINNED` record surprising behaviour.
+- `test_fantrax_api.py` — the official-API client in `fantrax_api.py`
+  (User-Agent required, delay between calls, cache, retry, UTF-8 bodies) and
+  its normalisers. Also checks the real `leagues.json`: unique league IDs,
+  every league ID and division ID a 16-character Fantrax ID, division IDs
+  unique and never equal to a league ID.
+- `test_fantrax_api_load.py` — `fantrax_api_load.py`: validation refuses
+  empty, duplicate or orphaned data; one league is replaced per transaction
+  (delete that league's rows, never `TRUNCATE`); a dry run never connects;
+  exit codes 1 (invalid league) and 2 (schema missing).
+- `test_no_user_paths.py` — no tracked file hardcodes a user's home folder
+  (Windows or macOS style; the patterns are in the test). It scans `.md` files
+  too, so don't write such a path in docs. Uses `git ls-files`, so it needs a
+  git checkout.
 
 Not covered: the Selenium scraper, the Supabase `TRUNCATE`/`INSERT` step and
-the Fantrax standings parser. When you change a column map
+`main()` of `load_supabase_actions.py`, `main()` of `csv_to_batches.py`
+(including the Draft CSV merge), the live API fetch (`fetch_league` is
+stubbed) and its 307 redirect, and the workflows. When you change a column map
 or alias, update the tests in the same PR. If a test and the loader disagree,
 find out which one is wrong before touching either.
 

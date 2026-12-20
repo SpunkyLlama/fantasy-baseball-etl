@@ -1,4 +1,6 @@
 """Offline tests for fantrax_api.py (no network). Shapes taken from the live API, 2026-11-15."""
+import re
+
 import pytest
 
 import fantrax_api as fa
@@ -94,6 +96,31 @@ def test_leagues_config_valid():
     lg = json.loads((Path(fa.__file__).parent / "leagues.json").read_text(encoding="utf-8"))["leagues"]
     ids = [l["league_id"] for l in lg]
     assert len(ids) == len(set(ids)) and all(l["sport"] for l in lg)
+
+
+# Fantrax league and division IDs are "the 16 letters and digits" from the URL
+# (developer page, 2026-12-20). Catches a stray prefix such as "_" or "DIV_".
+FANTRAX_ID = re.compile(r"[a-z0-9]{16}")
+
+
+def test_leagues_config_ids_and_divisions():
+    import json
+    from pathlib import Path
+    lg = json.loads((Path(fa.__file__).parent / "leagues.json").read_text(encoding="utf-8"))["leagues"]
+    league_ids = {l["league_id"] for l in lg}
+    assert all(FANTRAX_ID.fullmatch(i) for i in league_ids), league_ids
+    div_ids = []
+    for l in lg:
+        if "divisions" not in l:
+            continue
+        divs = l["divisions"]
+        assert isinstance(divs, dict) and divs, f"{l['key']}: divisions must be a non-empty object"
+        for name, did in divs.items():
+            assert name == name.lower() and name, f"{l['key']}: division name {name!r}"
+            assert FANTRAX_ID.fullmatch(did), f"{l['key']}.{name}: {did!r} is not a 16-character Fantrax ID"
+            div_ids.append(did)
+    assert len(div_ids) == len(set(div_ids)), "division IDs must be unique"
+    assert not league_ids & set(div_ids), "a division ID must not equal a league ID"
 
 
 def test_utf8_body_with_text_plain_content_type():
