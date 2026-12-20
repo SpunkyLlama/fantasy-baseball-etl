@@ -16,10 +16,10 @@ follows them: two sections, `### [ ] Title`, `- Label: value` fields.)
 
 ## Actions
 
-### [ ] Request Fantrax API keys (one per league) and add them as GitHub secrets
-Record: https://github.com/SpunkyLlama/fantasy-baseball-etl/issues/66#issuecomment-7888940038
+### [ ] Add the Fantrax API keys as GitHub secrets when they arrive
+Record: https://github.com/SpunkyLlama/fantasy-baseball-etl/issues/66#issuecomment-7891226214
 Session: a10f912f-4e43-4d46-8260-0369fc507681
-Every Fantrax API call now needs a key, and that is why the dry run failed (#66). On Fantrax's developer page, send the "Request an API Key" form once per league, choosing "My own league": HoD (baseball) and hoops (basketball). When the keys arrive by email, add each one as a repository secret. Use the names the planner sets on #66, for example FANTRAX_API_KEY_HOD and FANTRAX_API_KEY_HOOPS. Never paste a key into chat, an issue or a file. The builder's fix for #66 reads the keys by name.
+Every Fantrax API call now needs a key, and that is why the dry run failed (#66). Done 2026-12-20: both "Request an API Key" forms sent as "My own league", HoD (xsga9y9bmuylvau6) and Hoops (p5pgetzsmqlu7ool). Left: when Fantrax emails the keys, add each one as a repository secret. Use the names the planner sets on #66, for example FANTRAX_API_KEY_HOD and FANTRAX_API_KEY_HOOPS. Never paste a key into chat, an issue or a file. The builder's fix for #66 reads the keys by name.
 
 ### [ ] Ask Fantrax in writing about API coverage and the weekly export job
 - Ticket: SpunkyLlama/fantasy-baseball-etl#60
@@ -28,7 +28,8 @@ Every Fantrax API call now needs a key, and that is why the dry run failed (#66)
   2. Ask whether the official API (`/fxea/general/`) can give, for the owner's own leagues, per-player hitter and pitcher stats and transaction history, or whether that needs the separate agreement their Terms mention (8.6(c))
   3. Ask whether a weekly automated download of the owner's own league exports, through the site's export buttons, is allowed under their Terms
   4. When they reply, post a summary on #60, with no personal details, and decide there whether the job stays or stops
-- Context: the owner decided on 2026-12-19 to keep the weekly Selenium job until Fantrax answers in writing (#60). Until then the job is not widened, and new Fantrax work uses the API only.
+- Progress 2026-12-20: sent once through Help & Support ("Ask Fantrax", passed to the support team): a `getTransactions` feature request for single-league keys, covering both leagues and linking `docs/DATA-USE.md`. Steps 2 (stats part) and 3 were not asked; step 3 matters only if the job is turned back on. Waiting for Fantrax's reply (#60, issuecomment-7891226837).
+- Context: the owner decided on 2026-12-19 to keep the weekly Selenium job until Fantrax answers in writing (#60). Since then the workflow has been switched off in GitHub (`disabled_manually`, last run 2026-12-15). It is not widened, and new Fantrax work uses the API only.
 - Blocks: the keep-or-stop decision on the weekly Selenium job, and whether the API can replace it
 - Session: a10f912f-4e43-4d46-8260-0369fc507681
 - Raised: 2026-12-19 by Claude (manager)
