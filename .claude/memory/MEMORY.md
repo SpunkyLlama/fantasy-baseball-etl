@@ -1,6 +1,6 @@
 # MEMORY.md — project state index
 
-Last updated: 2026-11-22
+Last updated: 2026-12-20
 
 ## Shipped
 - Savant ETL runs with the service key (PR #2 merged), combined-name column fix (#3),
@@ -23,7 +23,11 @@ Last updated: 2026-11-22
   headless Chromium). Terms ban automated scraping and non-published access; the
   API page has no usage terms, only a required `User-Agent`, and does not cover
   the stat tables or transactions. Full findings in `CLAUDE.md`, "Fantrax Terms
-  and API".
+  and API". Superseded 2026-12-20: Terms now have 8.12 (API) and the API needs
+  a key on every call (#70).
+- Remote branches cleaned up (checked 2026-12-20): `main` is the only branch on
+  GitHub, `master` and all merged branches are gone, and "Automatically delete
+  head branches" is on.
 
 ## In progress (branch `feat/fantrax-api-client`)
 - `fantrax_api.py` + `leagues.json` + `tests/test_fantrax_api.py`: official-API client
@@ -62,12 +66,6 @@ Last updated: 2026-11-22
   exposed schema / public views) for the Decision Engine and Power BI; front end league switcher.
 
 ## Open
-- Delete remote branches in the GitHub web UI (delete pushes get a 403 and the
-  REST route is blocked from the cloud session). `master` is approved for
-  deletion (owner re-confirmed 2026-11-15 after learning it is a copy of
-  upstream `pybaseball` history, not a one-commit orphan); the other branches
-  are all merged. Full list in `CLAUDE.md`, Known mess. Once they are gone,
-  remove that list.
 - Check downstream (Decision Engine, Power BI) treats a null Savant percentile
   or expected stat as "not qualified", not zero (about 60% of rows are null).
 - Test gaps: Selenium scraper, Supabase load step, standings parser, date helpers.
