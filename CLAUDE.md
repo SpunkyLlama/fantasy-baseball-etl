@@ -15,7 +15,9 @@ psycopg2, pybaseball.
 ## Pipelines
 
 ### 1. Fantrax weekly load — `.github/workflows/etl.yml`
-Mondays 11:00 UTC, or manual (`workflow_dispatch`).
+Mondays 11:00 UTC, or manual (`workflow_dispatch`). **Switched off in GitHub
+(`disabled_manually`) since its last run on 2026-12-15.** Its scraper still holds
+the 2026 HoD league and division IDs.
 
 1. `fantrax_scraper.py` — headless Selenium login, downloads 7 CSVs.
 2. `csv_to_batches.py` — CSVs to batch SQL INSERT files in `batches/` (500 rows/file;
@@ -55,12 +57,14 @@ by design for a player type, such as `savant_xera` for hitters and sprint speed,
 average EV and `est_slg` for pitchers. Don't treat those as bugs. Compare any
 future run's counts against these numbers before calling something broken.
 
-### Fantrax Terms and API (read 2026-11-14)
+### Fantrax Terms and API (Terms section 8 and API page read 2026-12-20)
 
-Both pages are JavaScript apps, so plain `curl` returns an empty shell. They were
-read by rendering them in headless Chromium (Playwright). The Terms page showed
-no "Last Updated" date in the extracted text, so re-read it before relying on
-this. I am not a lawyer; this is a plain-language reading, not legal advice.
+Both pages are JavaScript apps, so plain `curl` returns an empty shell. On
+2026-12-20 they were read in a real browser; the 2026-11-14 reading used headless
+Chromium (Playwright). The Terms now show "Last updated: December 15, 2026".
+Section 8 and the whole API page were re-read on 2026-12-20; section 11 and
+`robots.txt` were last read on 2026-11-14. I am not a lawyer; this is a
+plain-language reading, not legal advice.
 
 **Terms of Service** (`https://www.fantrax.com/terms-of-service`):
 - 8.6(g): no "manual or automated software, devices, or other processes to
@@ -69,11 +73,29 @@ this. I am not a lawyer; this is a plain-language reading, not legal advice.
   currently available, published interfaces ... unless you have been
   specifically allowed to do so in a separate agreement with us." 8.7 repeats
   this.
-- Section 11: Fantrax may terminate or suspend access "with or without notice",
-  and may remove league roles or restrict features where it suspects violations.
-- 8.6(j) bans bypassing robot exclusion headers. `robots.txt` was checked: the
-  generic `User-agent: *` rule is `Allow: /`, and named AI/training crawlers
-  (ClaudeBot, anthropic-ai, GPTBot, CCBot, ...) are `Disallow: /`.
+- **8.12 Data Feed (API)**, new in the 2026-12-15 Terms: the API is part of the
+  Service and all the Terms apply to it. Use is allowed only (a) for your own
+  personal, non-commercial use, or (b) in a tool or service whose purpose is to
+  support leagues hosted on Fantrax; anything else needs Fantrax's prior written
+  permission. Without that permission, API data may not be used to copy, move,
+  import or recreate a league (settings, rosters, salaries, contracts, draft
+  picks or history) on another league-hosting service, or to build a competing
+  product. Fantrax may limit, suspend or end API access at any time without
+  notice.
+- 8.2(c): accounts are personal and non-commercial; no paid league management,
+  commissioner or treasurer services, and no collecting fees or tips from other
+  users through the Service (including the Treasurer), without written
+  permission.
+- 8.11(o): no action that may undermine Fee Tournaments or rating/comment
+  systems, with "exporting information off the Company Service" given as an
+  example. It is aimed at those systems, not at league data generally.
+- Section 11 (read 2026-11-14): Fantrax may terminate or suspend access "with or
+  without notice", and may remove league roles or restrict features where it
+  suspects violations.
+- 8.11(j) bans bypassing robot exclusion headers (the 2026-11-14 notes called
+  this 8.6(j)). `robots.txt` (read 2026-11-14): the generic `User-agent: *` rule
+  is `Allow: /`, and named AI/training crawlers (ClaudeBot, anthropic-ai, GPTBot,
+  CCBot, ...) are `Disallow: /`.
 - None of this has an exception for your own account or leagues.
 - The weekly Selenium job (headless login, export-button downloads) probably
   conflicts with 8.6(g)/8.6(c). It is arguable, since the export button might
@@ -84,20 +106,45 @@ this. I am not a lawyer; this is a plain-language reading, not legal advice.
 
 **Official API** (`https://www.fantrax.com/developer`, v1.8 Beta, endpoints
 under `https://www.fantrax.com/fxea/general/`):
-- The page has **no usage terms**: no rate limits, licence or permissions. It
-  calls itself a draft. Its one rule: every request needs a `User-Agent` header
-  that identifies the program, or edge protection returns 403 (error 1010).
+- **Terms of Use**: calling the API means agreeing to the Terms of Service,
+  "including section 8.12" (above). The page repeats 8.12's limits. It still
+  calls itself a draft and states no rate limits.
+- **API key on every call**, as the `apiKey` parameter (query string or POST
+  body). Fantrax issues keys after reviewing a request made with the form on
+  the page. Two kinds:
+  - **Single-league key** ("My own league"): one league; keeps working when the
+    league is renewed for a new season. The form asks for league ID or URL,
+    intended use and contact email. **This is ours: one key for HoD, one for
+    Hoops** (#66).
+  - **Multiple-league key** ("a site, app or service"): any league, but only from
+    server IP addresses registered for it; the form also asks for company or
+    site name and website. GitHub Actions runners have no fixed IP, so this key
+    does not suit our pipelines.
+- A single-league key covers `getLeagueInfo`, `getLeagueSeasons`,
+  `getDraftPicks`, `getDraftResults`, `getTeamRosters`, `getStandings` and
+  `getMatchupScores` for its own league, plus `getPlayerIds` and `getAdp`.
+  **Every other call needs a multiple-league key**, including `getLeagues`
+  (which takes `userSecretId`). We don't call `getLeagues`.
+- With a single-league key, `leagueId` may be left out: the newest season is
+  used, and the API answers with an HTTP 307 redirect that adds the `leagueId`
+  (except `getLeagueSeasons`), so clients must follow redirects.
+- `getLeagueSeasons` lists each season's league ID, newest first. **A renewed
+  league gets a new league ID each season** (HoD: `cwp6mey5mk1ubete` for 2026,
+  `xsga9y9bmuylvau6` after renewal; see `leagues.json`).
+- Every request needs a `User-Agent` header that identifies the program, or
+  edge protection returns 403 (error 1010). It is a header we send
+  (`FANTRAX_USER_AGENT` secret), not something registered with Fantrax.
 - It is a published interface, so it falls on the permitted side of 8.6(c)/8.7
   and is not page scraping. The rest of the Terms still apply, including 8.6(e)
   (no overloading or "undue burden"). Be conservative: identifying
   `User-Agent`, cache results, `excludePlayerInfo` where possible, poll rarely.
-- Endpoints: `getLeagues` (needs `userSecretId`), `getLeagueInfo`,
-  `getTeamRosters` (includes salary and contract data), `getStandings` (basic
-  only; "individual stats are not yet included"), `getDraftResults`,
-  `getDraftPicks`, `getMatchupScores`, `getAdp`, `getPlayerIds`.
+- `getStandings` is basic only ("individual stats are not yet included").
+  `getMatchupScores` now returns per-category values and points for
+  head-to-head leagues.
 - **Gaps against the ETL**: the hitter and pitcher stat tables and transaction
   history are not documented, so the API cannot replace the Selenium job today.
-  Ask Fantrax about them (the "separate agreement" wording leaves room).
+  A `getTransactions` feature request for single-league keys was drafted on
+  2026-12-20 (#60).
 
 ### Local-only / legacy scripts (not used in Actions)
 `load_local.py`, `load_supabase.py`, `direct_transfer.py`, `verify_counts.py`,
@@ -109,17 +156,22 @@ paths. Don't "fix" them as a side effect of other work.
 - **Credentials**: never commit secrets. Passwords and keys come from env vars or
   GitHub secrets only; `.env` is gitignored (`.env.example` shows the shape).
   An earlier commit exposed database credentials; the owner says that is
-  handled. Never hardcode one again. The Fantrax API `userSecretId` (from the
-  owner's profile) is a credential too: GitHub secret only, never in the repo.
-- **Fantrax access** (read 2026-11-14; details in "Fantrax Terms and API" below):
+  handled. Never hardcode one again. Fantrax API keys and the `userSecretId`
+  (from the owner's profile) are credentials too: GitHub secrets only, never in
+  the repo, an issue or chat.
+- **Fantrax access** (re-read 2026-12-20; details in "Fantrax Terms and API" above):
   - Own leagues only, through the owner's own account. No other leagues, no
     public crawling, no getting around Fantrax's controls.
   - **Do not widen the Selenium job**: no new leagues, no new scraping targets,
     no extra scheduled runs. Fantrax's Terms ban automated scraping and access
     other than through its published interfaces (see below).
   - New Fantrax work (including the multi-league project) uses the official API.
-  - Whether to keep the existing weekly Selenium job is the owner's open
-    decision. Don't remove it, extend it, or tell the owner it is safe.
+  - API use stays within Terms 8.12: own leagues, supporting leagues hosted on
+    Fantrax, non-commercial. Never use API data to copy or recreate a league on
+    another hosting service.
+  - The weekly Selenium job is switched off in GitHub. Whether it stays off is
+    the owner's decision (#60). Don't remove it, re-enable it, extend it, or
+    tell the owner it is safe.
 - **Git**: feature branch, then PR into `main`. `main` is the default branch
   (`master` is an unrelated copy of the upstream `pybaseball` history and is
   approved for deletion; never use it). Commit and push only when the owner asks.
