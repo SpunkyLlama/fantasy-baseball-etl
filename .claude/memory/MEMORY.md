@@ -46,6 +46,19 @@ Last updated: 2026-12-20
 - `SEASON_START` still 2026-03-25: update it with `test_period_38_is_2026_05_01`
   in one PR once the 2027 opening day is known.
 
+## Planner to-do (from PLANNER.md START HERE, checked 2026-12-20)
+- Now: check that section 6 of the #33 draft carries the owner's Q1 to Q4
+  answers (#33, issuecomment-7261365317) before the owner commits
+  `.claude/skills/etl-code-review/SKILL.md`. Re-proofed 2026-12-19.
+- When the owner pastes the `v_player_projections` SQL into
+  hod-decision-engine#1: post a verdict per Savant column (null kept as
+  not qualified, or read as 0). Not pasted yet.
+- When #52 merges: tell the owner #53 can start and flips #52's two `PINNED`
+  cases. Before that, ask the stale `EXPECTED` question (update the counts, or
+  a tolerance or minimum; #53, issuecomment-7261422957). #52 not merged yet.
+- Ready to dispatch on the owner's go: #52, #45 (Stage A), #47 (Stage B).
+- On the manager's request: read a builder's PR against its ticket.
+
 ## History: official-API client (merged; originally branch `feat/fantrax-api-client`)
 - `fantrax_api.py` + `leagues.json` + `tests/test_fantrax_api.py`: official-API client
   (identifying User-Agent, 1s delay, cache, retry) and normalizers keyed by `league_id`.
