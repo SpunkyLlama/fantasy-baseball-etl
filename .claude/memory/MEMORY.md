@@ -29,7 +29,24 @@ Last updated: 2026-12-20
   GitHub, `master` and all merged branches are gone, and "Automatically delete
   head branches" is on.
 
-## In progress (branch `feat/fantrax-api-client`)
+## In progress (as of 2026-12-20; all merged work is on `main`)
+- **Waiting on Fantrax** (asked 2026-12-20 through Help & Support's "Ask Fantrax"
+  chat; logged on #66 and #60): two single-league API keys (HoD, Hoops) and a
+  `getTransactions` call for single-league keys.
+- **#66, API dry run broken:** `getStandings` no longer returns a list
+  (`norm_standings` AttributeError, run 50558539121). The fix also has to send
+  `apiKey` on every call and follow the 307 redirect. It needs the keys
+  (secrets `FANTRAX_API_KEY_HOD`, `FANTRAX_API_KEY_HOOPS`) and a dry run that
+  saves the raw response. Blocks #64 (load hoops) and #65.
+- `leagues.json` now has HoD's renewed league `xsga9y9bmuylvau6` with divisions
+  topps `yxsazfpsmuylvavk` and rawlings `93i1n9pcmuylvavk` (#69). The 2026 ID
+  `cwp6mey5mk1ubete` is still in `fantrax_scraper.py` on purpose (job off).
+- Weekly Selenium job switched off since 2026-12-15; keep or drop is the
+  owner's call on #60.
+- `SEASON_START` still 2026-03-25: update it with `test_period_38_is_2026_05_01`
+  in one PR once the 2027 opening day is known.
+
+## History: official-API client (merged; originally branch `feat/fantrax-api-client`)
 - `fantrax_api.py` + `leagues.json` + `tests/test_fantrax_api.py`: official-API client
   (identifying User-Agent, 1s delay, cache, retry) and normalizers keyed by `league_id`.
   Live read-only run against HoD 2026-11-15: 28 teams, 1,594 roster rows (salary +
@@ -68,18 +85,15 @@ Last updated: 2026-12-20
 ## Open
 - Check downstream (Decision Engine, Power BI) treats a null Savant percentile
   or expected stat as "not qualified", not zero (about 60% of rows are null).
-- Test gaps: Selenium scraper, Supabase load step, standings parser, date helpers.
-- **Decide the existing weekly Selenium job.** The Terms (8.6(g), 8.6(c), 8.7)
-  ban automated scraping and any access except Fantrax's published interfaces,
-  with no exception for your own account. Options: keep it as is (accepting the
-  account and league-role risk), move what the API covers to the API, or ask
-  Fantrax first. Also review the scraper's "XHR API call" code path for Topps
-  transactions (unreviewed).
-- Ask Fantrax about the gaps the API doesn't document: hitter/pitcher stat
-  tables and transaction history. A written "separate agreement" is the Terms'
-  own exception.
-- Build the multi-league project on the official API (identifying
-  `User-Agent`, caching, conservative polling). Store `userSecretId` as a
-  GitHub secret.
-- Decide: keep `batches/` tracked?
+- Test gaps: Selenium scraper (#45), Supabase load step (#52). Standings parser
+  and date helpers are covered now.
+- **Decide the weekly Selenium job** (#60). The Terms (8.6(g), 8.6(c), 8.7) ban
+  automated scraping and any access except Fantrax's published interfaces, with
+  no exception for your own account. Also review the scraper's internal API
+  replay (`fxpa/req`) for Topps transactions (#61).
+- Not yet asked of Fantrax: per-player stats through the API, and whether a
+  weekly export-button job is allowed (#60).
+- Decide: keep `batches/` tracked? (#62)
+- Owner queue, untouched: commit the #33 ruleset; paste the
+  `v_player_projections` SQL into hod-decision-engine#1.
 - Decide whether to turn off Pages on this repo.
