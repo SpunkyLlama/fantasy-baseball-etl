@@ -6,22 +6,34 @@ alone. Rules are in the `session-rules` skill and in
 
 ## START HERE
 
-- **`etl.yml` should be disabled before Monday 2026-12-21 11:00 UTC.** That
-  is the owner's decision, and an Action in the queue. It was still
-  `active` at this state-back. Check with `gh workflow list --all`; when
-  it reads `disabled_manually`, remove the Action. Agents never start, stop
-  or change a workflow.
-- **Three tickets wait for the planner to set a tier:** #58 (one planner
-  across the baseball, basketball and football repos), #61 (read-only
-  review of the scraper's internal `/fxpa/req` replay and its public
-  logs), and #62 (stop tracking `batches/*.sql`). No planner session was
-  running on 2026-12-19. Dispatch none of them before the planner sets a
-  tier and the owner gives the word.
+- **The plan, in order** (owner's decisions of 2026-12-19 and 2026-12-20):
+  1. **#66 first.** Fantrax's official API now needs a key on every call
+     (`apiKey`), and the client sends none. That is why the 2026-12-20 dry
+     run failed. The owner requests one single-league key per league and
+     adds each as a GitHub secret (queue Action). A builder then sends the
+     key in a POST body, never in a URL, stops on any `error` body, and
+     saves raw responses. Needs a tier.
+  2. **#64, load the basketball league (`hoops`).** Owner: commissioner
+     counts as "own league"; contracts stay on; the Decision Engine gets a
+     league-choosing front page. Dry run, then a live load on the owner's
+     go-ahead. Supabase is paused; the owner restores it before the live
+     load.
+  3. **#65, integrate benjamininja's football ETL into this repo.** One
+     Supabase database for every league, keyed by league ID and owner ID.
+     Its open questions (Fantrax access for football, what "owner ID" means,
+     whose login counts) wait until #64 is done.
+- **Six tickets wait for the planner to set a tier:** #66 (first), #64,
+  #65, #61, #62 and #58. No planner session was running on 2026-12-20.
+  Dispatch none of them before the planner sets a tier and the owner gives
+  the word.
+- **`etl.yml` is disabled** (`disabled_manually`, confirmed 2026-12-20) until
+  #61's review is done. Re-enabling it is the owner's step. Agents never
+  start, stop or change a workflow.
 - **#33 (ETL code-review ruleset)** passed re-proof on 2026-12-19. It waits
   on the owner's Action to commit it. Until then the code review uses
   `tools-code-review`.
 - No builder is running. Two stopped builders, both started by an earlier
-  manager session, are the owner's to remove (see "Builders running").
+  manager session, are still the owner's to remove (see "Builders running").
 - Python: the window's default is 3.14. Before a dispatch, put the `etl311`
   conda env (Python 3.11, matches CI) first on PATH in the same PowerShell
   command as `dispatch.ps1`, so the worktree `.venv` is made from 3.11.
@@ -35,12 +47,12 @@ closeout, and this file.
 
 None. Stopped, and left for the owner to remove. Neither was started by
 the session that wrote this, so that session does not close them out.
+Both were still present on 2026-12-20.
 
-- `etl-44` (#44, session `3dd40dda`): PR #57 merged as `e514fb9`. Its
-  worktree is unlocked but still there, and so is the local branch
-  `worktree-etl-44`. After the squash, `git cherry` shows `+`, but the tree
-  diff against `main` is empty. Owner runs `claude rm 3dd40dda`, then
-  `git branch -D worktree-etl-44`.
+- `etl-44` (#44, session `3dd40dda`, idle): PR #57 merged as `e514fb9`. Its
+  worktree and the local branch `worktree-etl-44` remain. After the squash,
+  `git cherry` shows `+`, but the tree diff against `main` is empty. Owner
+  runs `claude rm 3dd40dda`, then `git branch -D worktree-etl-44`.
 - `ticket-33-etl-ruleset` (#33, session `3183cbbe`): done. Its worktree has
   only ignored files, and its branch has no commits of its own. Owner
   runs `claude rm 3183cbbe`, then `git branch -d worktree-ticket-33-etl-ruleset`.
@@ -74,22 +86,30 @@ None from builders.
 
 ## Waiting on the owner (pointer to NEEDS-OWNER.md)
 
-No Decisions open. Actions:
-- Disable `etl.yml` before Monday 2026-12-21 11:00 UTC.
-- Ask Fantrax in writing (after #61).
+No Decisions open. Actions, in the queue's order:
+- Request Fantrax API keys (one per league) and add them as GitHub secrets
+  (#66).
+- Ask Fantrax in writing (after #61). The email draft should now also
+  cover the commissioner role and the basketball and football leagues.
 - Commit the ETL code-review ruleset (#33).
 - Paste the `v_player_projections` SQL into hod-decision-engine#1.
+
+Also the owner's, outside the queue: restore the paused Supabase project
+before #64's live load, and remove the two stopped builders.
 
 ## Queue entries raised
 
 Each entry names session `a10f912f-4e43-4d46-8260-0369fc507681`. A session
 after a `/clear` re-keys them.
 
-- Disable the weekly Fantrax workflow (etl.yml) before Monday 2026-12-21
-  11:00 UTC
+- Request Fantrax API keys (one per league) and add them as GitHub secrets
+  (2026-12-20)
 - Ask Fantrax in writing about API coverage and the weekly export job
 - Commit the ETL code-review ruleset (etl-code-review). The planner raised
   it on 2026-11-29, and the manager entered it on 2026-12-19.
+
+Removed once done: "Disable the weekly Fantrax workflow (etl.yml)",
+confirmed `disabled_manually` on 2026-12-20 and recorded on #61 and #60.
 
 ## Decided since
 
@@ -120,6 +140,33 @@ after a `/clear` re-keys them.
   decided to disable `etl.yml` until #61 is reviewed. Record: #61, #60.
 - 2026-12-19: stop tracking `batches/*.sql` and keep them as workflow
   artifacts (owner's answer (b)). Record: #62.
+- 2026-12-19: #64 opened (load `hoops` through the official API) and #65
+  opened (integrate benjamininja's football ETL). Record: #64, #65.
+- 2026-12-19: `benjamininja` is another person (not the owner's second
+  account), a collaborator and a Fantrax user. They have write access, and
+  `main`'s ruleset requires a PR and `pytest` but 0 approvals. Record: #65.
+- 2026-12-19: "bring in" means integrate the football code into this repo.
+  All leagues share one Supabase database, keyed by league ID and owner ID
+  (owner's words). Record: #65.
+- 2026-12-19: #65's remaining questions wait until the basketball league is
+  integrated (owner's words). Record: #65, #64.
+- 2026-12-19: #64 answers. The owner is commissioner (not a team owner),
+  contracts stay on, and the Decision Engine gets a league-choosing front
+  page. Commissioner counts as "own league" (pop-up answer). Record: #64,
+  #60.
+- 2026-12-20: the `hoops` dry run (run 50558539121) failed on HoD's
+  `getStandings`. Its `league` input was blank. Gap ticket #66, `Tier:
+  unset`.
+- 2026-12-20: `etl.yml` disabled by the owner; confirmed. Record: #61, #60.
+- 2026-12-20: the owner reported the Supabase project paused. The dry run
+  did not depend on it. Record: #64.
+- 2026-12-20: Fantrax's developer page and the 2026-12-15 Terms reviewed,
+  from text the owner pasted (agents do not read Fantrax pages). Findings:
+  a key is required on every call; use single-league keys, since a
+  multiple-league key is tied to fixed IPs, which Actions lacks; new 8.12
+  limits API use. The API still has no per-player stats or transactions.
+  The owner asked to emulate the football project's public data-use page.
+  Record: #66, #60.
 
 ## Drift for the owner (rule text only the owner edits)
 
@@ -127,7 +174,11 @@ after a `/clear` re-keys them.
   as not covered by Green. Since PR #57, its two parsing functions are
   tested; the standings branch of `main()` is not.
 - `PROJECT-RULES.md` and `CLAUDE.md` still call the Selenium job an open
-  decision. It is decided (#60).
+  decision. It is decided (#60), and the job is disabled until #61.
+- `CLAUDE.md`'s "Fantrax Terms and API" section predates the 2026-12-15
+  Terms (new 8.12) and the API key (#60, #66).
+- The Fantrax rule says "own leagues only" and does not mention the
+  commissioner role, which the owner decided counts (#64).
 
 ## Lessons
 
@@ -152,3 +203,10 @@ after a `/clear` re-keys them.
   option was chosen before recording anything.
 - Never use `claude <word>` to try out a subcommand. A word it does not know
   becomes a prompt, and a one-off session starts.
+- A dry run with a blank `league` input fetches every league, in
+  `leagues.json` order. To test one league, the owner sets the input.
+- Fantrax's `fxea` errors can come back as HTTP 200 with an `error` object,
+  which `raise_for_status()` passes. Read a parsing crash on a live reply
+  as a possible error body first.
+- A secret sent as a URL parameter can leak through exception messages and
+  logs. Prefer a POST body.
