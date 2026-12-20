@@ -16,21 +16,10 @@ follows them: two sections, `### [ ] Title`, `- Label: value` fields.)
 
 ## Actions
 
-### [ ] Disable the weekly Fantrax workflow (etl.yml) before Monday 2026-12-21 11:00 UTC
-- Ticket: SpunkyLlama/fantasy-baseball-etl#61 (and #60)
-- Steps:
-  1. On GitHub, open the repository's Actions tab
-  2. In the list on the left, choose `Fantrax ETL - Weekly Supabase Load`
-  3. Open the `...` menu at the top right and choose `Disable workflow`
-  4. To check, run:
-     ```
-     gh workflow list --all
-     ```
-     The `etl.yml` row should read `disabled_manually`
-- Context: the owner decided on 2026-12-19 to pause the weekly run until #61's review is done. Each run replays Fantrax's internal `/fxpa/req` call and uploads its logs as artifacts of a public repo. No code changes, and turning it back on is one click (`Enable workflow`). The Fantrax tables in Supabase do not refresh while it is off. Agents never start, stop or change a workflow.
-- Blocks: nothing. It holds the weekly run until #61 is reviewed
-- Session: a10f912f-4e43-4d46-8260-0369fc507681
-- Raised: 2026-12-19 by Claude (manager), on the owner's decision
+### [ ] Request Fantrax API keys (one per league) and add them as GitHub secrets
+Record: https://github.com/SpunkyLlama/fantasy-baseball-etl/issues/66#issuecomment-7888940038
+Session: a10f912f-4e43-4d46-8260-0369fc507681
+Every Fantrax API call now needs a key, and that is why the dry run failed (#66). On Fantrax's developer page, send the "Request an API Key" form once per league, choosing "My own league": HoD (baseball) and hoops (basketball). When the keys arrive by email, add each one as a repository secret. Use the names the planner sets on #66, for example FANTRAX_API_KEY_HOD and FANTRAX_API_KEY_HOOPS. Never paste a key into chat, an issue or a file. The builder's fix for #66 reads the keys by name.
 
 ### [ ] Ask Fantrax in writing about API coverage and the weekly export job
 - Ticket: SpunkyLlama/fantasy-baseball-etl#60
