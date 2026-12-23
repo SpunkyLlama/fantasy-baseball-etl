@@ -97,13 +97,23 @@ select count(*) as v_hitter_stats_rows   from public.v_hitter_stats;
 --     to anon;
 
 -- ─────────────────────────────────────────────────────────────────────────────────────────────
--- SEPARATE, BIGGER ISSUE (NOT part of this fix; needs a decision + a site change): these policies
--- let ANYONE holding the anon key WRITE, because `anon_*` policies with `true` are OR'd with the
--- newer `owner_*` ones. The site signs in as the owner (S.token) for writes, so the anon writes
--- may now be unnecessary, but I have not tested that.
+-- SEPARATE ISSUE, NOW CLOSED: signed-out writes through `anon_*` policies (tracked in #76).
+--
+-- STATE ON 2026-12-23 (read-only catalog check, details in #76):
+--   * The policies listed under "AS FOUND" below are all gone. When they were dropped, and by whom,
+--     is not recorded here; it was not part of this fix.
+--   * `anon` has no INSERT/UPDATE/DELETE right on any table, column or view in public, fantrax or
+--     fantrax_api, and cannot run any SECURITY DEFINER function there. RLS is on for every table.
+--   * Left over: 8 `anon` write policies on fantrax.behavioral_evidence, prospect_ratings,
+--     trade_assets, trade_proposals and trading_reputation. They have no effect without a table
+--     grant. Do NOT grant anon write on these tables without dropping the policies first.
+--   * Not tested: the site's signed-in writes, and signed-out trade feedback (no longer possible).
+-- This is a snapshot. Check the live database before relying on it.
+--
+-- AS FOUND 2026-11-15 (history, no longer true): these policies let anyone holding the anon key
+-- write, because `anon_*` policies with `true` are OR'd with the newer `owner_*` ones.
 --   public.teams                   anon_write_teams            UPDATE  true
 --   public.team_cap_settings       anon_insert/update_cap_settings   true
 --   public.contract_decisions      anon_insert_cd / anon_update_cd   true
---   fantrax.owner_profiles         anon_all_owner_profiles     ALL     true   (anon has write grants)
+--   fantrax.owner_profiles         anon_all_owner_profiles     ALL     true   (anon had write grants)
 --   fantrax.trade_feedback         anon_insert_trade_feedback  INSERT  true   (probably intended)
--- Dropping them would break signed-out writes in index.html. Test with the site signed in first.
