@@ -33,11 +33,12 @@ Last updated: 2026-12-20
 - **Waiting on Fantrax** (asked 2026-12-20 through Help & Support's "Ask Fantrax"
   chat; logged on #66 and #60): two single-league API keys (HoD, Hoops) and a
   `getTransactions` call for single-league keys.
-- **#66, API dry run broken:** `getStandings` no longer returns a list
-  (`norm_standings` AttributeError, run 50558539121). The fix also has to send
-  `apiKey` on every call and follow the 307 redirect. It needs the keys
-  (secrets `FANTRAX_API_KEY_HOD`, `FANTRAX_API_KEY_HOOPS`) and a dry run that
-  saves the raw response. Blocks #64 (load hoops) and #65.
+- **#66, API dry run broken** (run 50558539121): every call now needs a key.
+  The client, loader and workflow send one key per league since 2026-12-23
+  (secrets `FANTRAX_API_KEY_HOD`, `FANTRAX_API_KEY_HOOPS`), tested offline
+  only. Left: both secrets in place, then an owner-run dry run. If the
+  `getStandings` shape really changed, that run's error names its type and
+  keys. Blocks #64 (load hoops) and #65.
 - `leagues.json` now has HoD's renewed league `xsga9y9bmuylvau6` with divisions
   topps `yxsazfpsmuylvavk` and rawlings `93i1n9pcmuylvavk` (#69). The 2026 ID
   `cwp6mey5mk1ubete` is still in `fantrax_scraper.py` on purpose (job off).

@@ -10,6 +10,8 @@ name: Fantrax API ETL - multi-league (manual, dry run by default)
 # transaction history, so the Selenium job still owns those.
 #
 # Secrets: FANTRAX_USER_AGENT (identifies this program to Fantrax; required on every request),
+#          FANTRAX_API_KEY_HOD, FANTRAX_API_KEY_HOOPS (one single-league API key per league; a new
+#          league in leagues.json needs its own FANTRAX_API_KEY_<KEY> secret and a line in env below),
 #          SUPABASE_PASSWORD (live runs only).
 
 "on":
@@ -64,6 +66,8 @@ jobs:
         shell: bash   # bash -eo pipefail: a failing python must fail the job despite `| tee`
         env:
           FANTRAX_USER_AGENT: ${{ secrets.FANTRAX_USER_AGENT }}
+          FANTRAX_API_KEY_HOD: ${{ secrets.FANTRAX_API_KEY_HOD }}
+          FANTRAX_API_KEY_HOOPS: ${{ secrets.FANTRAX_API_KEY_HOOPS }}
           SUPABASE_PASSWORD: ${{ secrets.SUPABASE_PASSWORD }}
           DRY_RUN: ${{ inputs.dry_run }}
           LEAGUE: ${{ inputs.league }}

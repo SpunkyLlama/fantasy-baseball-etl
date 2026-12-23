@@ -1,7 +1,11 @@
 """Offline tests for fantrax_api.py (no network). Shapes taken from the live API, 2026-11-15."""
+import json
 import re
+import traceback
+from pathlib import Path
 
 import pytest
+import requests
 
 import fantrax_api as fa
 
@@ -9,10 +13,6 @@ import fantrax_api as fa
 class FakeResp:
     def __init__(self, status=200, payload=None):
         self.status_code, self._p = status, payload
-
-    def raise_for_status(self):
-        if self.status_code >= 400:
-            raise RuntimeError(f"HTTP {self.status_code}")
 
     def json(self):
         return self._p
@@ -22,20 +22,31 @@ class FakeSession:
     def __init__(self, resps):
         self.headers, self.calls, self._r = {}, [], list(resps)
 
-    def get(self, url, params=None, timeout=None):
-        self.calls.append((url, params))
-        return self._r.pop(0)
+    def post(self, url, json=None, timeout=None, allow_redirects=True):
+        self.calls.append((url, json, allow_redirects))
+        r = self._r.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+
+KEY = "FAKE-KEY-123"
+
+
+def make_api(*resps, sleep=lambda _: None):
+    s = FakeSession(resps)
+    return fa.FantraxApi("T/1", session=s, sleep=sleep, api_key=KEY), s
 
 
 def test_user_agent_required(monkeypatch):
     monkeypatch.delenv("FANTRAX_USER_AGENT", raising=False)
     with pytest.raises(RuntimeError):
-        fa.FantraxApi(session=FakeSession([]))
+        fa.FantraxApi(session=FakeSession([]), api_key=KEY)
 
 
 def test_sends_user_agent_sleeps_and_caches():
-    s, sleeps = FakeSession([FakeResp(payload={"a": 1})]), []
-    api = fa.FantraxApi("T/1", session=s, sleep=sleeps.append)
+    sleeps = []
+    api, s = make_api(FakeResp(payload={"a": 1}), sleep=sleeps.append)
     assert api.get("getStandings", leagueId="x") == {"a": 1}
     assert api.get("getStandings", leagueId="x") == {"a": 1}  # cached, no 2nd call
     assert len(s.calls) == 1 and s.headers["User-Agent"] == "T/1"
@@ -43,10 +54,67 @@ def test_sends_user_agent_sleeps_and_caches():
 
 
 def test_retries_then_succeeds_and_raises_on_4xx():
-    s = FakeSession([FakeResp(503), FakeResp(payload={"ok": 1})])
-    assert fa.FantraxApi("T/1", session=s, sleep=lambda _: None).get("e") == {"ok": 1}
-    with pytest.raises(RuntimeError):
-        fa.FantraxApi("T/1", session=FakeSession([FakeResp(403)]), sleep=lambda _: None).get("e")
+    assert make_api(FakeResp(503), FakeResp(payload={"ok": 1}))[0].get("e") == {"ok": 1}
+    with pytest.raises(fa.FantraxApiError, match="e: HTTP 403"):
+        make_api(FakeResp(403))[0].get("e")
+
+
+# ── API key: one per league, in the POST body, never in a URL or an error (#66) ──
+
+def test_key_goes_in_the_body_not_the_url_and_redirects_are_not_followed():
+    api, s = make_api(FakeResp(payload={"a": 1}))
+    api.get("getStandings", leagueId="x")
+    url, body, allow_redirects = s.calls[0]
+    assert url == f"{fa.BASE}/getStandings"
+    assert body == {"leagueId": "x", "apiKey": KEY}
+    assert allow_redirects is False
+
+
+class NotJson(FakeResp):
+    def json(self):
+        raise ValueError(f"bad body {KEY}")
+
+
+@pytest.mark.parametrize("resp", [
+    FakeResp(403), FakeResp(307), NotJson(),
+    FakeResp(payload={"error": f"bad key {KEY}"}),
+    FakeResp(payload={"pageError": {"text": f"bad key {KEY}"}}),
+    requests.ConnectionError(f"refused: https://example.invalid/?apiKey={KEY}"),
+    requests.Timeout(f"timeout: https://example.invalid/?apiKey={KEY}"),
+])
+def test_a_failed_call_names_the_endpoint_and_never_shows_the_key(resp):
+    with pytest.raises(fa.FantraxApiError) as e:
+        make_api(resp)[0].get("getStandings", leagueId="x")
+    shown = "".join(traceback.format_exception(e.type, e.value, e.tb))
+    assert "getStandings" in str(e.value) and KEY not in shown
+
+
+def test_each_league_uses_its_own_key(monkeypatch):
+    monkeypatch.setenv("FANTRAX_USER_AGENT", "T/1")
+    monkeypatch.setenv("FANTRAX_API_KEY_HOD", "fake-hod")
+    monkeypatch.setenv("FANTRAX_API_KEY_HOOPS", " fake-hoops\n")  # stray whitespace from a paste
+    assert fa.client_for({"key": "hod"})._api_key == "fake-hod"
+    assert fa.client_for({"key": "hoops"})._api_key == "fake-hoops"
+
+
+def test_missing_key_names_the_secret(monkeypatch):
+    monkeypatch.delenv("FANTRAX_API_KEY_HOOPS", raising=False)
+    with pytest.raises(fa.FantraxApiError, match="FANTRAX_API_KEY_HOOPS is not set"):
+        fa.client_for({"key": "hoops"})
+
+
+def test_workflow_passes_a_key_for_every_configured_league():
+    root = Path(fa.__file__).parent
+    leagues = json.loads((root / "leagues.json").read_text(encoding="utf-8"))["leagues"]
+    wf = (root / ".github/workflows/fantrax_api_etl.yml").read_text(encoding="utf-8")
+    for lg in leagues:
+        name = fa.api_key_env(lg)
+        assert f"{name}: ${{{{ secrets.{name} }}}}" in wf, f"{name} is not passed to the job"
+
+
+def test_unexpected_standings_shape_is_named():
+    with pytest.raises(fa.FantraxApiError, match=r"expected a list, got dict; top-level keys: \['rows'\]"):
+        fa.norm_standings("L", {"rows": []})
 
 
 def test_norm_rosters_with_and_without_contracts():
@@ -135,5 +203,5 @@ def test_utf8_body_with_text_plain_content_type():
     r.headers["Content-Type"] = "text/plain"
     r.encoding = "ISO-8859-1"  # what requests assigns to text/plain with no charset
     r._content = '{"leagueName": "H\U0001F3C0Ps \u2014 Est. 2026"}'.encode("utf-8")
-    api = fa.FantraxApi("T/1", session=FakeSession([r]), sleep=lambda _: None)
+    api, _ = make_api(r)
     assert api.get("getLeagueInfo", leagueId="x")["leagueName"] == "H\U0001F3C0Ps \u2014 Est. 2026"

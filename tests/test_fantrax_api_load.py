@@ -113,6 +113,8 @@ def cfg(tmp_path, monkeypatch):
     p = tmp_path / "leagues.json"
     p.write_text(json.dumps(CONFIG))
     monkeypatch.setenv("FANTRAX_USER_AGENT", "T/1")
+    monkeypatch.setenv("FANTRAX_API_KEY_A", "fake-a")
+    monkeypatch.setenv("FANTRAX_API_KEY_B", "fake-b")
     monkeypatch.setattr(ld.fa, "FantraxApi", lambda *a, **k: object())
     return str(p)
 
@@ -137,6 +139,16 @@ def test_dry_run_flags_invalid_league_with_nonzero_exit(cfg, monkeypatch):
     patch_fetch(monkeypatch, bad={"L2"})
     monkeypatch.setattr(ld, "connect", lambda: pytest.fail("no connect"))
     assert ld.main(["--config", cfg]) == 1
+
+
+def test_league_without_a_key_is_skipped_and_the_other_still_loads(cfg, monkeypatch, recorded, capsys):
+    patch_fetch(monkeypatch)
+    monkeypatch.delenv("FANTRAX_API_KEY_B")
+    conn = FakeConn(FakeCur())
+    monkeypatch.setattr(ld, "connect", lambda: conn)
+    assert ld.main(["--config", cfg, "--load"]) == 1
+    assert "FANTRAX_API_KEY_B is not set" in capsys.readouterr().err
+    assert {p for s, p in conn.cur.executed if s.startswith("DELETE")} == {("L1",)}
 
 
 class FakeConn:

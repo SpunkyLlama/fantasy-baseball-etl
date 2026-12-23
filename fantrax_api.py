@@ -2,10 +2,14 @@
 
 Uses only documented endpoints under https://www.fantrax.com/fxea/general/ (see CLAUDE.md,
 "Fantrax Terms and API"). Rules: identifying User-Agent on every call, >=1s between calls,
-own leagues only, userSecretId (if ever used) comes from the environment and is never logged.
+own leagues only. Keys come from the environment and are never logged.
 
-Usage:
-    FANTRAX_USER_AGENT="HoD-DecisionEngine/1.0" python fantrax_api.py --out api_out
+Each league has its own single-league API key, in FANTRAX_API_KEY_<KEY>, where <KEY> is the
+league's "key" in leagues.json in upper case (hod -> FANTRAX_API_KEY_HOD). The key is sent in the
+POST body, never in the URL, because URLs end up in error messages and uploaded logs.
+
+Usage (with FANTRAX_USER_AGENT and each league's key set in the environment):
+    python fantrax_api.py --out api_out
 Reads leagues.json, fetches every league, writes one JSON file per table to --out.
 It never touches Supabase; loading is a separate, owner-approved step.
 """
@@ -26,15 +30,38 @@ CALL_DELAY = 1.0
 RETRIES = 3
 
 
+class FantraxApiError(RuntimeError):
+    """A failed call or missing key. The message never contains the API key."""
+
+
+def api_key_env(league: dict) -> str:
+    return f"FANTRAX_API_KEY_{league['key'].upper()}"
+
+
+def client_for(league: dict) -> "FantraxApi":
+    """A client holding this league's own key (a single-league key works for one league only)."""
+    name = api_key_env(league)
+    key = os.environ.get(name, "").strip()
+    if not key:
+        raise FantraxApiError(f"{name} is not set (the Fantrax API key for league '{league['key']}')")
+    return FantraxApi(api_key=key)
+
+
 class FantraxApi:
-    def __init__(self, user_agent: str | None = None, session=None, sleep=time.sleep):
+    def __init__(self, user_agent: str | None = None, session=None, sleep=time.sleep, *, api_key: str):
         ua = user_agent or os.environ.get("FANTRAX_USER_AGENT", "")
         if not ua:
             raise RuntimeError("FANTRAX_USER_AGENT is required (Fantrax rejects requests without one)")
         self.session = session or requests.Session()
         self.session.headers.update({"User-Agent": ua, "Accept": "application/json"})
+        if not api_key:
+            raise FantraxApiError("an API key is required (Fantrax rejects calls without one)")
+        self._api_key = api_key
         self._sleep = sleep
         self._cache: dict = {}
+
+    def _redact(self, text) -> str:
+        return str(text).replace(self._api_key, "***")[:300]
 
     def get(self, endpoint: str, **params):
         params = {k: v for k, v in params.items() if v is not None}
@@ -42,17 +69,32 @@ class FantraxApi:
         if key in self._cache:
             return self._cache[key]
         for attempt in range(1, RETRIES + 1):
-            resp = self.session.get(f"{BASE}/{endpoint}", params=params, timeout=60)
+            try:
+                # No redirects: a 307 would resend the body, key included, to another address.
+                # Fantrax only redirects calls that leave out leagueId, and we always send it.
+                resp = self.session.post(f"{BASE}/{endpoint}", json={**params, "apiKey": self._api_key},
+                                         timeout=60, allow_redirects=False)
+            except requests.RequestException as exc:
+                raise FantraxApiError(f"{endpoint}: request failed ({type(exc).__name__})") from None
             self._sleep(CALL_DELAY)
             if resp.status_code in (429, 500, 502, 503, 504) and attempt < RETRIES:
                 self._sleep(5 * attempt)
                 continue
-            resp.raise_for_status()
+            if resp.status_code != 200:
+                raise FantraxApiError(f"{endpoint}: HTTP {resp.status_code}")
             break
         # Fantrax labels its JSON "text/plain" with no charset, so requests would guess
         # Latin-1 and mangle emoji / accented names. The body is UTF-8.
         resp.encoding = "utf-8"
-        data = resp.json()
+        try:
+            data = resp.json()
+        except ValueError:
+            raise FantraxApiError(f"{endpoint}: the response is not JSON") from None
+        # Fantrax can report an error with HTTP 200 and an error object in the body (#66).
+        if isinstance(data, dict):
+            err = data.get("error") or data.get("pageError")
+            if err:
+                raise FantraxApiError(f"{endpoint}: Fantrax returned an error: {self._redact(err)}")
         self._cache[key] = data
         return data
 
@@ -98,6 +140,9 @@ def norm_rosters(lid: str, data: dict) -> list[dict]:
 
 
 def norm_standings(lid: str, data: list) -> list[dict]:
+    if data is not None and not isinstance(data, list):
+        shape = f"; top-level keys: {sorted(data)[:20]}" if isinstance(data, dict) else ""
+        raise FantraxApiError(f"getStandings: expected a list, got {type(data).__name__}{shape}")
     return [
         {"league_id": lid, "team_id": s.get("teamId"), "rank": s.get("rank"),
          "record": s.get("points"), "win_pct": s.get("winPercentage"),
@@ -161,14 +206,17 @@ def main(argv=None) -> int:
         print("no leagues to fetch", file=sys.stderr)
         return 1
 
-    api = FantraxApi()
     tables: dict[str, list] = {}
+    sport_api: dict[str, FantraxApi] = {}  # any of a sport's league keys can read its player map
     for lg in leagues:
         print(f"fetching {lg['key']} ({lg['league_id']})")
+        api = client_for(lg)
+        if lg.get("sport"):
+            sport_api.setdefault(lg["sport"], api)
         for name, rows in fetch_league(api, lg["league_id"], lg.get("sport")).items():
             tables.setdefault(name, []).extend(rows)
     if args.players:  # one ~1 MB call per distinct sport among the configured leagues
-        for sport in sorted({l["sport"] for l in leagues if l.get("sport")}):
+        for sport, api in sorted(sport_api.items()):
             tables.setdefault("players", []).extend(norm_players(api.get("getPlayerIds", sport=sport), sport))
 
     out = Path(args.out)
