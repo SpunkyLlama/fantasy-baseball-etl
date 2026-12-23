@@ -8,8 +8,8 @@
 -- privileges and no schema usage, columns and primary keys match fantrax_api_load.py, all tables
 -- empty (0 rows). NOT yet checked: the loader against these tables (only tested with a fake
 -- cursor), because nothing has been loaded. The first live load is that test.
--- No read policies exist yet: the Decision Engine and Power BI cannot read these tables until the
--- read path is decided (policies, exposed schema, or views in `public`).
+-- This file adds no read policies. The read path was added later, on 2026-12-23, by
+-- sql/fantrax_api_read_views.sql (#87).
 create schema if not exists fantrax_api;
 
 create table if not exists fantrax_api.leagues (

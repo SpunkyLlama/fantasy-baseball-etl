@@ -203,7 +203,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-What the suite covers (`tests/`, 169 tests as of 2026-12-23, none skipped):
+What the suite covers (`tests/`, 171 tests as of 2026-12-23, none skipped):
 - `test_savant_pipeline.py` — runs `savant_extract.py` and
   `load_savant_to_supabase.py` end to end. Both are import-time scripts, so
   `conftest.py` runs them with `runpy`, a fake `pybaseball` in `sys.modules`,

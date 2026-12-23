@@ -39,6 +39,14 @@ Last updated: 2026-12-23
   rosters (all with salary and contract), 28 standings, 280 picks, 700 draft
   results (14 with no player). HoD's 2026 rows were not touched.
 - The API workflow uploads only its log, not league data (#84).
+- **The Decision Engine can read the API tables (2026-12-23, #87).** Migration
+  `fantrax_api_read_views` (`sql/fantrax_api_read_views.sql`, #88), owner-approved:
+  five read-only views `public.v_api_*`. Checked over the web API with the public
+  key: only HoD 2026 and Hoops show, counts match the tables, and signed-out
+  visitors have no write rights. The site does not use the views yet.
+- NBA player names loaded (owner-run 51395301726): 1,319 players, no Hoops roster
+  or draft row without a name. Draft results are now 686: the 14 slots with no
+  player are left out (#86).
 - `PLAN.md` (#77): the order of work, with a security review as the last stage.
 - Signed-out writes to Supabase are closed (read-only check 2026-12-23, #76; note
   in `sql/rls_fix_fantrax.sql` updated in #78). #76 stays open for leftovers.
@@ -46,14 +54,15 @@ Last updated: 2026-12-23
 ## In progress (as of 2026-12-23; all merged work is on `main`)
 - **Waiting on Fantrax** (asked 2026-12-20, logged on #60): a `getTransactions`
   call for single-league keys.
-- **The Decision Engine cannot read the API tables yet (#87).** They have no read
-  policies: `sql/fantrax_api_read_views.sql` is tested on a local Postgres, not
-  applied. Owner, 2026-12-23: Hoops may be as public as HoD, and each league is
-  allowed by name (a row in `fantrax_api.public_leagues`; a renewed league needs
-  a new row).
-  `fantrax_api.players` is empty too, so there are IDs but no names until a load
-  with `players` true. Readers must filter by `league_id`, not season: Fantrax
-  gives 2026 for both Hoops 2026-27 and HoD's last season.
+- **Which leagues are public:** only those with a row in
+  `fantrax_api.public_leagues` (owner, 2026-12-23). A renewed league has a new ID
+  and needs a new row, HoD 2027 included.
+- **For the league page (Decision Engine work, no ticket yet):** filter by
+  `league_id`, not season (Fantrax gives 2026 for both Hoops 2026-27 and HoD's
+  last season). In Hoops 397 players are on two teams, one per division, so show
+  the division. HoD has no player names yet (no MLB names loaded).
+- **Football is not coming into this repo (owner, 2026-12-23, #65 closed).** It
+  has its own site, which will be linked with the Decision Engine.
 - **Reloading Hoops:** `fantrax_api_etl.yml` with `dry_run` false and `league`
   `p5pgetzsmqlu7ool` (the ID, not `hoops`). A blank `league` loads HoD too.
 - **HoD 2027 not loaded through the API, on purpose.** Its 1,540 draft results are
@@ -98,8 +107,8 @@ Last updated: 2026-12-23
   match once two-way players are de-duplicated. The Selenium tables list a two-way player in BOTH the
   hitter and pitcher tables (7 cases: Ohtani, Tolbert, Sanoja, Cortes, Williamson...), so any sum or
   count over both tables double-counts them. The API lists each once. Draft rows match (1,540).
-- Basketball league p5pgetzsmqlu7ool added to `leagues.json` (NBA). NFL league (created by someone else)
-  NOT added: confirm the owner is a member first (own leagues only).
+- Basketball league p5pgetzsmqlu7ool added to `leagues.json` (NBA). The NFL
+  league is not added and will not be (#65).
 - Still missing from the API: hitter/pitcher stat tables, transaction history. Selenium stays for those.
 - `fantrax_api_load.py` + `.github/workflows/fantrax_api_etl.yml` (PR #16, on top of PR #15):
   loader is DRY RUN by default (no DB connection); `--load` replaces one league per transaction
@@ -118,8 +127,8 @@ Last updated: 2026-12-23
   of the loader against a real database (earlier tests used a fake cursor). The Selenium tables live in
   the `fantrax` schema and carry the owning team abbreviation in `Status` (`FA` = free agent).
 - Settled for `hoops`: a league the owner commissions counts as the owner's own (2026-12-19, #64), and all
-  841 roster rows have a salary and contract (2026-12-23). Still open: the read path (policies /
-  exposed schema / public views) for the Decision Engine and Power BI; front end league switcher.
+  841 roster rows have a salary and contract (2026-12-23). Still open: Power BI access (not covered
+  by #87) and the front end league switcher.
 
 ## Open
 - Check downstream (Decision Engine, Power BI) treats a null Savant percentile
