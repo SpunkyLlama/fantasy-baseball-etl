@@ -21,17 +21,19 @@ both correctly. Nothing depends on scraping unless the owner decides so (#60).
 | A. Close the test gaps | #52, then #45 | Owner's go |
 | B. Savant null handling | #47, #48, hod-decision-engine#1 | #47: owner's go. #48: owner. hod-decision-engine#1: the view SQL, pasted by the owner |
 | C. Official API working again | #66 (fixed in #79 and #80) | **Done 2026-12-23** |
-| D. Basketball load | #64 | Owner's go-ahead for the live load |
+| D. Basketball load | #64 | **Done 2026-12-23** |
 | E. Loader and repo cleanup | #53, #62, #33 | #53: #52 and the `EXPECTED` answer. #62: scoping. #33: owner's commit |
 | F. Selenium job: keep or retire | #61, then #60 | #60: Fantrax's reply |
 | G. Season rollover | `SEASON_START` and its pinned test, one PR | **Done**: 2027-03-24, in #83 |
 | H. Security review | Below | Runs last, except the items marked **early** |
 
-A, B, D and F do not depend on each other. If #60 retires the Selenium job,
+A, B and F do not depend on each other. If #60 retires the Selenium job,
 #45 closes undone.
 
 Later, not staged: one planner across both repos (#58) and the football ETL
-(#65, which waits on #64).
+(#65, no longer blocked now that #64 is done). Also the read path that lets the
+Decision Engine see the API tables: `sql/fantrax_api_read_views.sql` is a draft,
+not applied, and has no ticket yet.
 
 ## Stage H: Security review
 
