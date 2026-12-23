@@ -1,6 +1,6 @@
 # MEMORY.md — project state index
 
-Last updated: 2026-12-20
+Last updated: 2026-12-23
 
 ## Shipped
 - Savant ETL runs with the service key (PR #2 merged), combined-name column fix (#3),
@@ -28,24 +28,35 @@ Last updated: 2026-12-20
 - Remote branches cleaned up (checked 2026-12-20): `main` is the only branch on
   GitHub, `master` and all merged branches are gone, and "Automatically delete
   head branches" is on.
+- **Official API working with keys (2026-12-23, #66 closed).** One single-league
+  key per league (#79), `leagueId` in the URL and the key only in the POST body
+  (#80). Dry run 51384451904 passed for both leagues: hod 28 teams, 1,594
+  rosters, 28 standings, 1,960 picks, 1,540 draft results; hoops 28, 841, 28,
+  280, 700. `getStandings` had not changed shape: the 2026-12-20 failure was the
+  missing key.
+- `PLAN.md` (#77): the order of work, with a security review as the last stage.
+- Signed-out writes to Supabase are closed (read-only check 2026-12-23, #76; note
+  in `sql/rls_fix_fantrax.sql` updated in #78). #76 stays open for leftovers.
 
-## In progress (as of 2026-12-20; all merged work is on `main`)
-- **Waiting on Fantrax** (asked 2026-12-20 through Help & Support's "Ask Fantrax"
-  chat; logged on #66 and #60): two single-league API keys (HoD, Hoops) and a
-  `getTransactions` call for single-league keys.
-- **#66, API dry run broken** (run 50558539121): every call now needs a key.
-  The client, loader and workflow send one key per league since 2026-12-23
-  (secrets `FANTRAX_API_KEY_HOD`, `FANTRAX_API_KEY_HOOPS`), tested offline
-  only. Left: both secrets in place, then an owner-run dry run. If the
-  `getStandings` shape really changed, that run's error names its type and
-  keys. Blocks #64 (load hoops) and #65.
+## In progress (as of 2026-12-23; all merged work is on `main`)
+- **Waiting on Fantrax** (asked 2026-12-20, logged on #60): a `getTransactions`
+  call for single-league keys.
+- **#64, load hoops: ready, waits on the owner's go-ahead.** The owner runs
+  `fantrax_api_etl.yml` with `dry_run` false and `league` `p5pgetzsmqlu7ool` (the
+  ID, not `hoops`). A blank `league` loads HoD too. Then a read-only count check.
+- **HoD 2027 not loaded through the API, on purpose.** Its 1,540 draft results are
+  empty slots of the 2027 draft (no `player_id`), which validation does not flag.
+  The new league ID means a load leaves the 2026 rows (`cwp6mey5mk1ubete`) in
+  place, so readers must filter by `league_id`. No ticket yet.
+- #81: check the API workflow's output for keys before uploading. Not urgent.
 - `leagues.json` now has HoD's renewed league `xsga9y9bmuylvau6` with divisions
   topps `yxsazfpsmuylvavk` and rawlings `93i1n9pcmuylvavk` (#69). The 2026 ID
   `cwp6mey5mk1ubete` is still in `fantrax_scraper.py` on purpose (job off).
 - Weekly Selenium job switched off since 2026-12-15; keep or drop is the
   owner's call on #60.
 - `SEASON_START` still 2026-03-25: update it with `test_period_38_is_2026_05_01`
-  in one PR once the 2027 opening day is known.
+  in one PR once the owner confirms the 2027 opening day. Fantrax lists HoD's
+  season as 2027-03-24 to 2027-09-26.
 
 ## Planner to-do (from PLANNER.md START HERE, checked 2026-12-20)
 - Now: check that section 6 of the #33 draft carries the owner's Q1 to Q4
@@ -92,8 +103,8 @@ Last updated: 2026-12-20
   Rawlings groups match. Not compared: position, status, standings, draft tables. This was the first run
   of the loader against a real database (earlier tests used a fake cursor). The Selenium tables live in
   the `fantrax` schema and carry the owning team abbreviation in `Status` (`FA` = free agent).
-- Open: whether to load `hoops` (owner is commissioner with view access; league membership is not
-  confirmed as a team owner; its `contracts: true` flag is unverified); the read path (policies /
+- Settled for `hoops`: a league the owner commissions counts as the owner's own (2026-12-19, #64), and all
+  841 roster rows have a salary and contract (2026-12-23). Still open: the read path (policies /
   exposed schema / public views) for the Decision Engine and Power BI; front end league switcher.
 
 ## Open
