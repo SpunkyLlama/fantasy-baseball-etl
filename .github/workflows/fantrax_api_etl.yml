@@ -76,7 +76,7 @@ jobs:
           if [ -z "$FANTRAX_USER_AGENT" ]; then
             echo "::error::Secret FANTRAX_USER_AGENT is not set"; exit 1
           fi
-          args=(--out api_out)
+          args=()   # no --out: the repo is public, so league data must not reach an artifact
           [ -n "$LEAGUE" ] && args+=(--league "$LEAGUE")
           [ "$PLAYERS" = "true" ] && args+=(--players)
           if [ "$DRY_RUN" = "false" ]; then
@@ -88,13 +88,13 @@ jobs:
           echo "dry_run=$DRY_RUN args=${args[*]}"
           python fantrax_api_load.py "${args[@]}" 2>&1 | tee api_etl_log.txt
 
-      - name: Upload fetched JSON and log
+      # The log only (row counts and errors). Anyone signed in to GitHub can download a public
+      # repo's artifacts, so never add fetched league data here.
+      - name: Upload log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: fantrax-api-${{ github.run_id }}
-          path: |
-            api_out/
-            api_etl_log.txt
+          path: api_etl_log.txt
           if-no-files-found: ignore
           retention-days: 14
