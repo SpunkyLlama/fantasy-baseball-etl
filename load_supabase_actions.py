@@ -244,9 +244,13 @@ def _parse_date(val) -> datetime.datetime | None:
     return None
 
 
-# Period 1 = 2026-03-25 (inferred from transactions: Period 38 = 2026-05-01, daily cadence).
-# Update SEASON_START each new season.
-SEASON_START = datetime.datetime(2026, 3, 25)
+# Period 1 = the season's first day, one period per day. 2027: 2027-03-24 (Fantrax's start date for
+# the HoD league, confirmed by the owner 2026-12-23). The daily cadence was inferred from 2026
+# transactions (2026-03-25 start, Period 38 = 2026-05-01).
+# Update SEASON_START each new season, and never load an older season's files with it: most
+# transactions have no date of their own, so they would silently get dates in the new season.
+# The committed batches/ are still 2026 data (284 of 327 transactions are dated this way).
+SEASON_START = datetime.datetime(2027, 3, 24)
 
 def _period_to_date(period) -> datetime.datetime | None:
     """Estimate a period's start date from its number (daily cadence)."""

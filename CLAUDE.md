@@ -214,9 +214,11 @@ What the suite covers (`tests/`, 168 tests as of 2026-12-23, none skipped):
 - `test_date_helpers.py` — `_parse_date`, `_period_to_date` and `_excel_serial`
   in `load_supabase_actions.py`, with hand-worked expected values. Cases marked
   `PINNED` record today's behaviour where it may be surprising (#30).
-  `test_period_38_is_2026_05_01` depends on `SEASON_START` (2026-03-25) and
-  will fail when it moves to the 2027 season. That is deliberate: update the
-  constant and the test together, never the test alone.
+  `test_period_38_is_2027_04_30` depends on `SEASON_START` (2027-03-24) and
+  will fail when it moves to the 2028 season. That is deliberate: update the
+  constant and the test together, never the test alone. Don't load the committed
+  2026 `batches/` with it (`skip_scrape`): most transactions take their date from
+  `SEASON_START` and would land in 2027.
 - `test_standings_parser.py` — the Fantrax standings parser in
   `csv_to_batches.py` (#44): the pinned standings headers (they are Supabase
   column names), section parsing and the batch rows built from them. Cases

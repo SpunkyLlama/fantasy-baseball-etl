@@ -24,10 +24,10 @@ both correctly. Nothing depends on scraping unless the owner decides so (#60).
 | D. Basketball load | #64 | Owner's go-ahead for the live load |
 | E. Loader and repo cleanup | #53, #62, #33 | #53: #52 and the `EXPECTED` answer. #62: scoping. #33: owner's commit |
 | F. Selenium job: keep or retire | #61, then #60 | #60: Fantrax's reply |
-| G. Season rollover | `SEASON_START` and its pinned test, one PR | Owner confirming the 2027 opening day (Fantrax lists 2027-03-24) |
+| G. Season rollover | `SEASON_START` and its pinned test, one PR | **Done**: 2027-03-24, in #83 |
 | H. Security review | Below | Runs last, except the items marked **early** |
 
-A, B, D, F and G do not depend on each other. If #60 retires the Selenium job,
+A, B, D and F do not depend on each other. If #60 retires the Selenium job,
 #45 closes undone.
 
 Later, not staged: one planner across both repos (#58) and the football ETL
