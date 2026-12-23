@@ -32,8 +32,8 @@ A, B and F do not depend on each other. If #60 retires the Selenium job,
 
 Later, not staged: one planner across both repos (#58) and the football ETL
 (#65, no longer blocked now that #64 is done). Also the read path that lets the
-Decision Engine see the API tables: `sql/fantrax_api_read_views.sql` is a draft,
-not applied, and has no ticket yet.
+Decision Engine see the API tables (#87): `sql/fantrax_api_read_views.sql` is
+tested locally but not applied.
 
 ## Stage H: Security review
 

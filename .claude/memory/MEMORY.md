@@ -46,15 +46,19 @@ Last updated: 2026-12-23
 ## In progress (as of 2026-12-23; all merged work is on `main`)
 - **Waiting on Fantrax** (asked 2026-12-20, logged on #60): a `getTransactions`
   call for single-league keys.
-- **The Decision Engine cannot read the API tables yet.** They have no read
-  policies: `sql/fantrax_api_read_views.sql` is a draft, not applied, no ticket.
+- **The Decision Engine cannot read the API tables yet (#87).** They have no read
+  policies: `sql/fantrax_api_read_views.sql` is tested on a local Postgres, not
+  applied. Owner, 2026-12-23: Hoops may be as public as HoD, and each league is
+  allowed by name (a row in `fantrax_api.public_leagues`; a renewed league needs
+  a new row).
   `fantrax_api.players` is empty too, so there are IDs but no names until a load
   with `players` true. Readers must filter by `league_id`, not season: Fantrax
   gives 2026 for both Hoops 2026-27 and HoD's last season.
 - **Reloading Hoops:** `fantrax_api_etl.yml` with `dry_run` false and `league`
   `p5pgetzsmqlu7ool` (the ID, not `hoops`). A blank `league` loads HoD too.
 - **HoD 2027 not loaded through the API, on purpose.** Its 1,540 draft results are
-  empty slots of the 2027 draft (no `player_id`), which validation does not flag.
+  empty slots of the 2027 draft (no `player_id`). Since #86 the loader leaves
+  those out, but the 1,540 matching 2027 rows in `draft_picks` would still load.
   The new league ID means a load leaves the 2026 rows (`cwp6mey5mk1ubete`) in
   place, so readers must filter by `league_id`. No ticket yet.
 - #81: check the API workflow's output for keys before uploading. Not urgent.
