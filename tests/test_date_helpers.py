@@ -86,11 +86,10 @@ def test_period_offset_is_one_day_per_period():
     assert lsa._period_to_date(11) == lsa.SEASON_START + datetime.timedelta(days=10)
 
 
-def test_period_38_is_2026_05_01():
-    # The inference quoted in the code comment. 2026-03-25 + 37 days:
-    # 6 days to Mar 31, then 30 days to Apr 30, then 1 day to May 1.
-    # This test is tied to the 2026 SEASON_START on purpose.
-    assert lsa._period_to_date(38) == datetime.datetime(2026, 5, 1)
+def test_period_38_is_2027_04_30():
+    # 2027-03-24 + 37 days: 7 days to Mar 31, then 30 days to Apr 30.
+    # This test is tied to the 2027 SEASON_START on purpose.
+    assert lsa._period_to_date(38) == datetime.datetime(2027, 4, 30)
 
 
 def test_period_numeric_string_works():
