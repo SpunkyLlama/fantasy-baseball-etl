@@ -127,7 +127,13 @@ under `https://www.fantrax.com/fxea/general/`):
   (which takes `userSecretId`). We don't call `getLeagues`.
 - With a single-league key, `leagueId` may be left out: the newest season is
   used, and the API answers with an HTTP 307 redirect that adds the `leagueId`
-  (except `getLeagueSeasons`), so clients must follow redirects.
+  (except `getLeagueSeasons`). Our client always sends `leagueId` and refuses
+  redirects, so the key is never resent to another address.
+- **Our keys**: one GitHub secret per league, `FANTRAX_API_KEY_<KEY>`, from the
+  league's `key` in `leagues.json` (`FANTRAX_API_KEY_HOD`,
+  `FANTRAX_API_KEY_HOOPS`). `fantrax_api.py` sends it in the POST body, never
+  in the URL, and keeps it out of errors. A new league also needs its line in
+  `fantrax_api_etl.yml`.
 - `getLeagueSeasons` lists each season's league ID, newest first. **A renewed
   league gets a new league ID each season** (HoD: `cwp6mey5mk1ubete` for 2026,
   `xsga9y9bmuylvau6` after renewal; see `leagues.json`).
@@ -195,7 +201,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-What the suite covers (`tests/`, 155 tests as of 2026-12-20, none skipped):
+What the suite covers (`tests/`, 168 tests as of 2026-12-23, none skipped):
 - `test_savant_pipeline.py` — runs `savant_extract.py` and
   `load_savant_to_supabase.py` end to end. Both are import-time scripts, so
   `conftest.py` runs them with `runpy`, a fake `pybaseball` in `sys.modules`,
@@ -214,8 +220,9 @@ What the suite covers (`tests/`, 155 tests as of 2026-12-20, none skipped):
   column names), section parsing and the batch rows built from them. Cases
   marked `PINNED` record surprising behaviour.
 - `test_fantrax_api.py` — the official-API client in `fantrax_api.py`
-  (User-Agent required, delay between calls, cache, retry, UTF-8 bodies) and
-  its normalisers. Also checks the real `leagues.json`: unique league IDs,
+  (User-Agent required, delay between calls, cache, retry, UTF-8 bodies, one
+  API key per league that never appears in a URL or an error) and its
+  normalisers. Checks that the workflow passes a key for every league. Also checks the real `leagues.json`: unique league IDs,
   every league ID and division ID a 16-character Fantrax ID, division IDs
   unique and never equal to a league ID.
 - `test_fantrax_api_load.py` — `fantrax_api_load.py`: validation refuses
@@ -230,7 +237,7 @@ What the suite covers (`tests/`, 155 tests as of 2026-12-20, none skipped):
 Not covered: the Selenium scraper, the Supabase `TRUNCATE`/`INSERT` step and
 `main()` of `load_supabase_actions.py`, `main()` of `csv_to_batches.py`
 (including the Draft CSV merge), the live API fetch (`fetch_league` is
-stubbed) and its 307 redirect, and the workflows. When you change a column map
+stubbed), and the workflows beyond that key check. When you change a column map
 or alias, update the tests in the same PR. If a test and the loader disagree,
 find out which one is wrong before touching either.
 

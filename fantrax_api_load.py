@@ -9,10 +9,12 @@ Live load, per league, in ONE transaction:
 Other leagues are never touched, and nothing is TRUNCATEd. If any step fails the league is
 rolled back and the previous data stays. A league is skipped (not loaded) when validation fails
 or when teams / rosters / standings come back empty, so a bad API response cannot wipe a league.
+A league whose key is missing or whose fetch fails is skipped the same way.
 
-Env: FANTRAX_USER_AGENT (always), SUPABASE_PASSWORD (only with --load),
+Env: FANTRAX_USER_AGENT (always), FANTRAX_API_KEY_<KEY> per league (see fantrax_api.py),
+     SUPABASE_PASSWORD (only with --load),
      SUPABASE_HOST / SUPABASE_USER / SUPABASE_DB / SUPABASE_PORT (optional overrides).
-Exit codes: 0 ok, 1 a league failed validation or load, 2 schema missing (apply sql/ first).
+Exit codes: 0 ok, 1 a league failed fetch, validation or load, 2 schema missing (apply sql/ first).
 """
 from __future__ import annotations
 
@@ -153,15 +155,28 @@ def main(argv=None) -> int:
 
     mode = "LOAD" if args.load else "DRY RUN (no database connection)"
     print(f"mode: {mode}")
-    api = fa.FantraxApi()
+    failed, ok_leagues = [], []
+    sport_api: dict[str, fa.FantraxApi] = {}  # any of a sport's league keys can read its player map
     fetched: dict[str, dict[str, list]] = {}
     for lg in leagues:
         print(f"fetching {lg['key']} ({lg['league_id']}, {lg.get('sport')})")
-        fetched[lg["league_id"]] = fa.fetch_league(api, lg["league_id"], lg.get("sport"))
+        try:
+            api = fa.client_for(lg)
+            fetched[lg["league_id"]] = fa.fetch_league(api, lg["league_id"], lg.get("sport"))
+        except fa.FantraxApiError as exc:  # skip this league only; keep going with the rest
+            failed.append(lg["league_id"])
+            print(f"FAILED to fetch {lg['key']}: {exc}", file=sys.stderr)
+            continue
+        if lg.get("sport"):
+            sport_api.setdefault(lg["sport"], api)
     players: list[dict] = []
     if args.players:
-        for sport in sorted({l["sport"] for l in leagues if l.get("sport")}):
-            players += fa.norm_players(api.get("getPlayerIds", sport=sport), sport)
+        for sport, api in sorted(sport_api.items()):
+            try:
+                players += fa.norm_players(api.get("getPlayerIds", sport=sport), sport)
+            except fa.FantraxApiError as exc:
+                failed.append(f"players {sport}")
+                print(f"FAILED to fetch players for {sport}: {exc}", file=sys.stderr)
 
     if args.out:
         out = Path(args.out)
@@ -170,7 +185,6 @@ def main(argv=None) -> int:
             for name, rows in t.items():
                 (out / f"{lid}_{name}.json").write_text(json.dumps(rows, indent=1))
 
-    failed, ok_leagues = [], []
     for lid, t in fetched.items():
         errs = validate_league(lid, t)
         print(f"\n{lid}: " + ", ".join(f"{n}={len(r)}" for n, r in t.items()))
