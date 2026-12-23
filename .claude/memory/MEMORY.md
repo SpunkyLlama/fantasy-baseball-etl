@@ -34,6 +34,11 @@ Last updated: 2026-12-23
   rosters, 28 standings, 1,960 picks, 1,540 draft results; hoops 28, 841, 28,
   280, 700. `getStandings` had not changed shape: the 2026-12-20 failure was the
   missing key.
+- **Hoops loaded (2026-12-23, #64 closed).** Owner-run load 51391572050, `league`
+  `p5pgetzsmqlu7ool` only. A read-only count matched the log: 28 teams, 841
+  rosters (all with salary and contract), 28 standings, 280 picks, 700 draft
+  results (14 with no player). HoD's 2026 rows were not touched.
+- The API workflow uploads only its log, not league data (#84).
 - `PLAN.md` (#77): the order of work, with a security review as the last stage.
 - Signed-out writes to Supabase are closed (read-only check 2026-12-23, #76; note
   in `sql/rls_fix_fantrax.sql` updated in #78). #76 stays open for leftovers.
@@ -41,9 +46,13 @@ Last updated: 2026-12-23
 ## In progress (as of 2026-12-23; all merged work is on `main`)
 - **Waiting on Fantrax** (asked 2026-12-20, logged on #60): a `getTransactions`
   call for single-league keys.
-- **#64, load hoops: ready, waits on the owner's go-ahead.** The owner runs
-  `fantrax_api_etl.yml` with `dry_run` false and `league` `p5pgetzsmqlu7ool` (the
-  ID, not `hoops`). A blank `league` loads HoD too. Then a read-only count check.
+- **The Decision Engine cannot read the API tables yet.** They have no read
+  policies: `sql/fantrax_api_read_views.sql` is a draft, not applied, no ticket.
+  `fantrax_api.players` is empty too, so there are IDs but no names until a load
+  with `players` true. Readers must filter by `league_id`, not season: Fantrax
+  gives 2026 for both Hoops 2026-27 and HoD's last season.
+- **Reloading Hoops:** `fantrax_api_etl.yml` with `dry_run` false and `league`
+  `p5pgetzsmqlu7ool` (the ID, not `hoops`). A blank `league` loads HoD too.
 - **HoD 2027 not loaded through the API, on purpose.** Its 1,540 draft results are
   empty slots of the 2027 draft (no `player_id`), which validation does not flag.
   The new league ID means a load leaves the 2026 rows (`cwp6mey5mk1ubete`) in
