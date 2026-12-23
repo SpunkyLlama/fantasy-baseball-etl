@@ -10,6 +10,7 @@ Other leagues are never touched, and nothing is TRUNCATEd. If any step fails the
 rolled back and the previous data stays. A league is skipped (not loaded) when validation fails
 or when teams / rosters / standings come back empty, so a bad API response cannot wipe a league.
 A league whose key is missing or whose fetch fails is skipped the same way.
+Draft slots with no player (a draft not held yet) are left out of draft_results and counted in the log.
 
 Env: FANTRAX_USER_AGENT (always), FANTRAX_API_KEY_<KEY> per league (see fantrax_api.py),
      SUPABASE_PASSWORD (only with --load),
@@ -45,6 +46,16 @@ TABLES: dict[str, tuple[list[str], list[str], set[str]]] = {
 }
 CHILD_TABLES = ["teams", "rosters", "standings", "draft_picks", "draft_results"]  # replaced per league
 REQUIRED_NONEMPTY = ["teams", "rosters", "standings"]  # draft tables may be empty before a draft
+
+
+def drop_empty_draft_slots(tables: dict[str, list[dict]]) -> list[dict]:
+    """Remove draft_results rows that have no player, and return the removed rows.
+
+    Before a renewed league drafts, getDraftResults lists every upcoming slot with no player.
+    """
+    rows = tables.get("draft_results", [])
+    tables["draft_results"] = [r for r in rows if r.get("player_id")]
+    return [r for r in rows if not r.get("player_id")]
 
 
 def validate_league(lid: str, tables: dict[str, list[dict]]) -> list[str]:
@@ -167,6 +178,10 @@ def main(argv=None) -> int:
             failed.append(lg["league_id"])
             print(f"FAILED to fetch {lg['key']}: {exc}", file=sys.stderr)
             continue
+        skipped = drop_empty_draft_slots(fetched[lg["league_id"]])
+        if skipped:  # a pick time with no player would mean a made pick we could not read
+            timed = sum(1 for r in skipped if r.get("picked_at"))
+            print(f"  skipped {len(skipped)} draft slots with no player ({timed} of them have a pick time)")
         if lg.get("sport"):
             sport_api.setdefault(lg["sport"], api)
     players: list[dict] = []

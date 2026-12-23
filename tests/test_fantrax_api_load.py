@@ -49,6 +49,21 @@ def test_null_key_and_orphan_team_are_refused():
     assert any("not in teams" in e for e in ld.validate_league("L1", t))
 
 
+def _slot(pick, player=None, at=None):
+    return {"league_id": "L1", "division": "D", "round": 1, "pick": pick, "team_id": "t1",
+            "player_id": player, "picked_at": at}
+
+
+def test_only_draft_slots_without_a_player_are_dropped():
+    t = good_tables()
+    made = _slot(1, "p1", "2026-03-01T00:00:00+00:00")
+    t["draft_results"] = [made, _slot(2), _slot(3, "")]
+    before = {k: v for k, v in t.items() if k != "draft_results"}
+    assert ld.drop_empty_draft_slots(t) == [_slot(2), _slot(3, "")]
+    assert t["draft_results"] == [made]
+    assert {k: v for k, v in t.items() if k != "draft_results"} == before
+
+
 # ── SQL shape and per-league scoping ──────────────────────────────────────────
 
 class FakeCur:
@@ -204,3 +219,21 @@ def test_load_requires_password(monkeypatch):
     monkeypatch.delenv("SUPABASE_PASSWORD", raising=False)
     with pytest.raises(RuntimeError, match="SUPABASE_PASSWORD"):
         ld.connect()
+
+
+def test_load_leaves_empty_draft_slots_out_and_reports_them(cfg, monkeypatch, recorded, capsys):
+    made = _slot(1, "p1", "2026-03-01T00:00:00+00:00")
+
+    def fake(api, lid, sport=None):
+        t = good_tables(lid)
+        if lid == "L1":
+            t["draft_results"] = [made, _slot(2), _slot(3, at="2026-03-01T00:01:00+00:00")]
+        return t
+    monkeypatch.setattr(ld.fa, "fetch_league", fake)
+    monkeypatch.setattr(ld, "connect", lambda: FakeConn(FakeCur()))
+    assert ld.main(["--config", cfg, "--load"]) == 0
+    sent = [rows for sql, rows in recorded if ".draft_results " in sql]
+    assert sent == [[ld._values("draft_results", made)]]
+    out = capsys.readouterr().out
+    assert out.count("skipped") == 1  # L2 has no empty slots, so no line for it
+    assert "skipped 2 draft slots with no player (1 of them have a pick time)" in out
