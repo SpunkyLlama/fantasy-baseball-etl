@@ -54,9 +54,10 @@ Last updated: 2026-12-23
   `cwp6mey5mk1ubete` is still in `fantrax_scraper.py` on purpose (job off).
 - Weekly Selenium job switched off since 2026-12-15; keep or drop is the
   owner's call on #60.
-- `SEASON_START` still 2026-03-25: update it with `test_period_38_is_2026_05_01`
-  in one PR once the owner confirms the 2027 opening day. Fantrax lists HoD's
-  season as 2027-03-24 to 2027-09-26.
+- `SEASON_START` is 2027-03-24 (#83, confirmed by the owner). **Do not load the
+  committed 2026 `batches/` with it:** 284 of 327 transactions take their date
+  from it. Before `etl.yml` is ever re-enabled, the scraper needs the 2027 IDs
+  and `batches/` needs 2027 data.
 
 ## Planner to-do (from PLANNER.md START HERE, checked 2026-12-20)
 - Now: check that section 6 of the #33 draft carries the owner's Q1 to Q4
