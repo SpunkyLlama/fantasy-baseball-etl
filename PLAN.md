@@ -1,7 +1,7 @@
 # PLAN
 
 The order of work for this repo, and what each stage waits on. Written
-2026-12-23 from the open issues.
+2026-12-23 from the open issues; updated the same day when stage C finished.
 
 This file holds the order only. Details live in the linked issues, rules in
 `CLAUDE.md` and `.claude/memory/PROJECT-RULES.md`, and current state in
@@ -20,14 +20,14 @@ both correctly. Nothing depends on scraping unless the owner decides so (#60).
 |---|---|---|
 | A. Close the test gaps | #52, then #45 | Owner's go |
 | B. Savant null handling | #47, #48, hod-decision-engine#1 | #47: owner's go. #48: owner. hod-decision-engine#1: the view SQL, pasted by the owner |
-| C. Official API working again | #66 | Fantrax sending the two keys |
-| D. Basketball load | #64 | C, and the Supabase project running |
+| C. Official API working again | #66 (fixed in #79 and #80) | **Done 2026-12-23** |
+| D. Basketball load | #64 | Owner's go-ahead for the live load |
 | E. Loader and repo cleanup | #53, #62, #33 | #53: #52 and the `EXPECTED` answer. #62: scoping. #33: owner's commit |
 | F. Selenium job: keep or retire | #61, then #60 | #60: Fantrax's reply |
-| G. Season rollover | `SEASON_START` and its pinned test, one PR | The 2027 opening day |
+| G. Season rollover | `SEASON_START` and its pinned test, one PR | Owner confirming the 2027 opening day (Fantrax lists 2027-03-24) |
 | H. Security review | Below | Runs last, except the items marked **early** |
 
-A, B, C, F and G do not depend on each other. If #60 retires the Selenium job,
+A, B, D, F and G do not depend on each other. If #60 retires the Selenium job,
 #45 closes undone.
 
 Later, not staged: one planner across both repos (#58) and the football ETL
@@ -41,22 +41,20 @@ any database change needs the owner's go-ahead first.
 
 ### Early: do these before the stage they protect
 
-- [ ] **Before the first run with an API key (C).** The key goes in the URL
-  (`apiKey`), and `requests` puts the full URL in its error messages. The
-  workflow saves that output to `api_etl_log.txt` and uploads it. GitHub masks
-  secrets in the log view, not inside uploaded files. Send the key in the POST
-  body or redact it from errors, and add a test that a failed call never prints it.
-- [ ] **Before saving raw API responses (C).** #66 proposes uploading them to
-  find the new `getStandings` shape. Check that they hold no key and no
-  personal details of league members.
+- [x] **Before the first run with an API key (C).** Done in #79 and #80: the key
+  is sent only in the POST body and removed from errors, with a test that a
+  failed call never prints it.
+- [x] **Before saving raw API responses (C).** Not needed: `getStandings` had not
+  changed shape, so no raw responses are saved.
 - [ ] **Before the Selenium job is ever re-enabled (F).** Finish #61: the
   scraper logs parts of request and response bodies, and `etl.yml` uploads
   those logs and `debug_*.html` page snapshots.
 
 ### Final review
 
-- [ ] **Database access.** Settle #76 (policies that allow writes without
-  signing in). It does not have to wait for this stage. Re-check RLS and grants on `public`, `fantrax` and `fantrax_api`, and review
+- [ ] **Database access.** Finish #76. Writes without signing in were already
+  closed when checked on 2026-12-23; leftover policies and untested items
+  remain. Re-check RLS and grants on `public`, `fantrax` and `fantrax_api`, and review
   `sql/fantrax_api_read_views.sql` (a draft, not applied) before it is applied.
 - [ ] **Least privilege.** The loaders connect as the database owner, and Savant
   uses the service key. Decide whether narrower roles are worth it, including a
@@ -64,6 +62,8 @@ any database change needs the owner's go-ahead first.
 - [ ] **Secrets.** List every GitHub secret and what uses it, and remove unused
   ones. Scan the full git history, not just current files. Credential rotation
   was recorded in #28; confirm that no old credential still works.
+- [ ] **Leaked-key check.** #81: stop the API workflow from uploading a file that
+  holds a key. A second safeguard; no leak is known.
 - [ ] **Artifacts.** Check what each workflow uploads and for how long. Delete
   old artifacts that hold more than they should.
 - [ ] **League data in public.** `batches/*.sql` stays in the history after #62.
