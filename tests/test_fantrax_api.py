@@ -113,6 +113,16 @@ def test_workflow_passes_a_key_for_every_configured_league():
         assert f"{name}: ${{{{ secrets.{name} }}}}" in wf, f"{name} is not passed to the job"
 
 
+def test_workflow_uploads_only_the_log():
+    """The repo is public: fetched rosters, salaries and team names must not reach an artifact."""
+    wf = (Path(fa.__file__).parent / ".github/workflows/fantrax_api_etl.yml").read_text(encoding="utf-8")
+    code = "\n".join(line.split("#")[0] for line in wf.splitlines())
+    assert "--out" not in code
+    assert code.count("actions/upload-artifact") == 1
+    upload = code.split("actions/upload-artifact", 1)[1]
+    assert [l.strip() for l in upload.splitlines() if l.strip().startswith("path:")] == ["path: api_etl_log.txt"]
+
+
 def test_unexpected_standings_shape_is_named():
     with pytest.raises(fa.FantraxApiError, match=r"expected a list, got dict; top-level keys: \['rows'\]"):
         fa.norm_standings("L", {"rows": []})
