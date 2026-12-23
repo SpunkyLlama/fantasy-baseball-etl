@@ -30,10 +30,11 @@ both correctly. Nothing depends on scraping unless the owner decides so (#60).
 A, B and F do not depend on each other. If #60 retires the Selenium job,
 #45 closes undone.
 
-Later, not staged: one planner across both repos (#58) and the football ETL
-(#65, no longer blocked now that #64 is done). Also the read path that lets the
-Decision Engine see the API tables (#87): `sql/fantrax_api_read_views.sql` is
-tested locally but not applied.
+Later, not staged: one planner across both repos (#58).
+
+Done outside the stages: the Decision Engine can read the API tables (#87,
+applied 2026-12-23). Dropped: bringing the football ETL into this repo (#65). It
+has its own site, which will be linked with the Decision Engine.
 
 ## Stage H: Security review
 
@@ -56,8 +57,9 @@ any database change needs the owner's go-ahead first.
 
 - [ ] **Database access.** Finish #76. Writes without signing in were already
   closed when checked on 2026-12-23; leftover policies and untested items
-  remain. Re-check RLS and grants on `public`, `fantrax` and `fantrax_api`, and review
-  `sql/fantrax_api_read_views.sql` (a draft, not applied) before it is applied.
+  remain. Re-check RLS and grants on `public`, `fantrax` and `fantrax_api`,
+  including the read path in `sql/fantrax_api_read_views.sql` (applied and
+  checked 2026-12-23, #87).
 - [ ] **Least privilege.** The loaders connect as the database owner, and Savant
   uses the service key. Decide whether narrower roles are worth it, including a
   read-only role for Power BI.

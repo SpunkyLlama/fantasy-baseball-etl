@@ -1,6 +1,7 @@
--- DRAFT, NOT APPLIED. Read path for the Fantrax API tables (fantrax_api.*), for the Decision Engine.
--- Tracked in #87. Applying this changes live Supabase: needs the owner's go-ahead first (CLAUDE.md,
--- "Live data"). Apply it as ONE migration, so a failure leaves nothing half done.
+-- APPLIED 2026-12-23 to Supabase project rlwidfirrdwolaywjpca, with the owner's go-ahead, as the
+-- migration `fantrax_api_read_views` (#87). Read path for the Fantrax API tables (fantrax_api.*), for
+-- the Decision Engine. Kept here as the record. Any change to it is a live change and needs the
+-- owner's go-ahead first (CLAUDE.md, "Live data").
 --
 -- WHAT BECOMES PUBLIC: anyone holding the site's anon key can read team names, rosters, salaries,
 -- contracts, standings and drafts of the leagues listed in fantrax_api.public_leagues, and the player
