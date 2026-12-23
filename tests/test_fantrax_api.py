@@ -22,8 +22,8 @@ class FakeSession:
     def __init__(self, resps):
         self.headers, self.calls, self._r = {}, [], list(resps)
 
-    def post(self, url, json=None, timeout=None, allow_redirects=True):
-        self.calls.append((url, json, allow_redirects))
+    def post(self, url, params=None, json=None, timeout=None, allow_redirects=True):
+        self.calls.append((url, params, json, allow_redirects))
         r = self._r.pop(0)
         if isinstance(r, Exception):
             raise r
@@ -61,11 +61,12 @@ def test_retries_then_succeeds_and_raises_on_4xx():
 
 # ── API key: one per league, in the POST body, never in a URL or an error (#66) ──
 
-def test_key_goes_in_the_body_not_the_url_and_redirects_are_not_followed():
+def test_parameters_go_in_the_url_but_the_key_only_in_the_body_and_no_redirects():
     api, s = make_api(FakeResp(payload={"a": 1}))
     api.get("getStandings", leagueId="x")
-    url, body, allow_redirects = s.calls[0]
+    url, params, body, allow_redirects = s.calls[0]
     assert url == f"{fa.BASE}/getStandings"
+    assert params == {"leagueId": "x"}  # Fantrax ignores a leagueId sent only in the body (#66)
     assert body == {"leagueId": "x", "apiKey": KEY}
     assert allow_redirects is False
 

@@ -72,7 +72,10 @@ class FantraxApi:
             try:
                 # No redirects: a 307 would resend the body, key included, to another address.
                 # Fantrax only redirects calls that leave out leagueId, and we always send it.
-                resp = self.session.post(f"{BASE}/{endpoint}", json={**params, "apiKey": self._api_key},
+                # Fantrax reads leagueId from the URL, not the body (dry run 51382272135, #66), so the
+                # parameters go in both. Only the key is body-only.
+                resp = self.session.post(f"{BASE}/{endpoint}", params=params,
+                                         json={**params, "apiKey": self._api_key},
                                          timeout=60, allow_redirects=False)
             except requests.RequestException as exc:
                 raise FantraxApiError(f"{endpoint}: request failed ({type(exc).__name__})") from None

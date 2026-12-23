@@ -132,7 +132,9 @@ under `https://www.fantrax.com/fxea/general/`):
 - **Our keys**: one GitHub secret per league, `FANTRAX_API_KEY_<KEY>`, from the
   league's `key` in `leagues.json` (`FANTRAX_API_KEY_HOD`,
   `FANTRAX_API_KEY_HOOPS`). `fantrax_api.py` sends it in the POST body, never
-  in the URL, and keeps it out of errors. A new league also needs its line in
+  in the URL, and keeps it out of errors. The other parameters must be in the
+  URL: with `leagueId` only in the body, Fantrax answered "Missing 'leagueId'
+  parameter" (dry run 51382272135, 2026-12-23). A new league also needs its line in
   `fantrax_api_etl.yml`.
 - `getLeagueSeasons` lists each season's league ID, newest first. **A renewed
   league gets a new league ID each season** (HoD: `cwp6mey5mk1ubete` for 2026,
