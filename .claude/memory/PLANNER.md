@@ -98,6 +98,7 @@ list #52. Propose that line to the owner with the next rules change.
 | #47 | low | Stage B scope | issuecomment-7260958010 |
 | #52 | medium | stage A sweep (TRUNCATE/INSERT) | issuecomment-7261162239 |
 | #53 | none (owner-led) | #52's reading, owner decision | the ticket body is the plan |
+| #66 | medium | dry run 2026-12-20, then PR #79 | issuecomment-7999616806; code is in deny-ruled paths, so owner-led unless the owner opens them (question open) |
 
 ## Queue entries raised
 
