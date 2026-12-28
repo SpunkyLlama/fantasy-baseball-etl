@@ -1,10 +1,15 @@
-name: Fantrax API ETL - multi-league (manual, dry run by default)
+name: Fantrax API ETL - multi-league (Hoops daily; manual runs are dry by default)
 
 # Pulls every league in leagues.json through Fantrax's official REST API and loads the
-# fantrax_api.* tables in Supabase. MANUAL ONLY: there is deliberately no schedule until the
-# owner approves one. dry_run defaults to 'true' (fetch + validate + counts, no database
-# connection). A live run (dry_run = false) writes to Supabase: run it only when the owner says so,
-# and only after sql/fantrax_api_schema.sql has been applied.
+# fantrax_api.* tables in Supabase.
+#
+# SCHEDULED: Hoops only, once a day in season, LIVE (owner, 2026-12-28: "Refresh daily"). It replaces
+# the Hoops rows and refreshes NBA player names. HoD is never loaded by the schedule. A renewed
+# league gets a new league_id: until the ID below is updated, the run fails with "no leagues to
+# process" once leagues.json has the new one.
+#
+# MANUAL: dry_run defaults to 'true' (fetch + validate + counts, no database connection). A manual
+# live run (dry_run = false) writes to Supabase: run it only when the owner says so.
 #
 # This does not replace fantrax_scraper.py / etl.yml. The API has no per-player stat tables or
 # transaction history, so the Selenium job still owns those.
@@ -15,6 +20,8 @@ name: Fantrax API ETL - multi-league (manual, dry run by default)
 #          SUPABASE_PASSWORD (live runs only).
 
 "on":
+  schedule:
+    - cron: "30 11 * 10-12,1-4 *"   # 11:30 UTC daily, October to April (the NBA season)
   workflow_dispatch:
     inputs:
       dry_run:
@@ -69,9 +76,10 @@ jobs:
           FANTRAX_API_KEY_HOD: ${{ secrets.FANTRAX_API_KEY_HOD }}
           FANTRAX_API_KEY_HOOPS: ${{ secrets.FANTRAX_API_KEY_HOOPS }}
           SUPABASE_PASSWORD: ${{ secrets.SUPABASE_PASSWORD }}
-          DRY_RUN: ${{ inputs.dry_run }}
-          LEAGUE: ${{ inputs.league }}
-          PLAYERS: ${{ inputs.players }}
+          # A scheduled run has no inputs, so each value is spelled out here.
+          DRY_RUN: ${{ github.event_name == 'schedule' && 'false' || inputs.dry_run }}
+          LEAGUE: ${{ github.event_name == 'schedule' && 'p5pgetzsmqlu7ool' || inputs.league }}
+          PLAYERS: ${{ github.event_name == 'schedule' && 'true' || inputs.players }}
         run: |
           if [ -z "$FANTRAX_USER_AGENT" ]; then
             echo "::error::Secret FANTRAX_USER_AGENT is not set"; exit 1

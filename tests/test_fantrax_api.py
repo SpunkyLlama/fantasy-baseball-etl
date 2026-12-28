@@ -113,6 +113,18 @@ def test_workflow_passes_a_key_for_every_configured_league():
         assert f"{name}: ${{{{ secrets.{name} }}}}" in wf, f"{name} is not passed to the job"
 
 
+def test_scheduled_run_loads_only_hoops():
+    """A scheduled run has no inputs. A blank league would load every league, HoD included."""
+    root = Path(fa.__file__).parent
+    wf = (root / ".github/workflows/fantrax_api_etl.yml").read_text(encoding="utf-8")
+    hoops = [l for l in json.loads((root / "leagues.json").read_text(encoding="utf-8"))["leagues"]
+             if l["key"] == "hoops"]
+    assert len(re.findall(r"^\s*- cron:", wf, re.M)) == 1
+    on_schedule = dict(re.findall(
+        r"^\s*(\w+): \$\{\{ github\.event_name == 'schedule' && '([^']+)' \|\| inputs\.\w+ \}\}$", wf, re.M))
+    assert on_schedule == {"DRY_RUN": "false", "LEAGUE": hoops[0]["league_id"], "PLAYERS": "true"}
+
+
 def test_workflow_uploads_only_the_log():
     """The repo is public: fetched rosters, salaries and team names must not reach an artifact."""
     wf = (Path(fa.__file__).parent / ".github/workflows/fantrax_api_etl.yml").read_text(encoding="utf-8")

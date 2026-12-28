@@ -57,6 +57,13 @@ by design for a player type, such as `savant_xera` for hitters and sprint speed,
 average EV and `est_slg` for pitchers. Don't treat those as bugs. Compare any
 future run's counts against these numbers before calling something broken.
 
+### 3. Fantrax API load — `.github/workflows/fantrax_api_etl.yml`
+Hoops daily at 11:30 UTC, October to April, **live** (owner, 2026-12-28), or manual.
+`fantrax_api_load.py` fetches through the official API and replaces one league's
+rows in `fantrax_api.*` per transaction. HoD is never loaded by the schedule.
+Manual runs are dry by default; `league` takes the league **ID**, and blank means
+every league. A manual live run needs the owner's go-ahead.
+
 ### Fantrax Terms and API (Terms section 8 and API page read 2026-12-20)
 
 Both pages are JavaScript apps, so plain `curl` returns an empty shell. On
@@ -203,7 +210,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-What the suite covers (`tests/`, 171 tests as of 2026-12-23, none skipped):
+What the suite covers (`tests/`, 172 tests as of 2026-12-28, none skipped):
 - `test_savant_pipeline.py` — runs `savant_extract.py` and
   `load_savant_to_supabase.py` end to end. Both are import-time scripts, so
   `conftest.py` runs them with `runpy`, a fake `pybaseball` in `sys.modules`,
@@ -226,7 +233,8 @@ What the suite covers (`tests/`, 171 tests as of 2026-12-23, none skipped):
 - `test_fantrax_api.py` — the official-API client in `fantrax_api.py`
   (User-Agent required, delay between calls, cache, retry, UTF-8 bodies, one
   API key per league that never appears in a URL or an error) and its
-  normalisers. Checks that the workflow passes a key for every league. Also checks the real `leagues.json`: unique league IDs,
+  normalisers. Checks that the workflow passes a key for every league and that
+  its schedule loads only Hoops. Also checks the real `leagues.json`: unique league IDs,
   every league ID and division ID a 16-character Fantrax ID, division IDs
   unique and never equal to a league ID.
 - `test_fantrax_api_load.py` — `fantrax_api_load.py`: validation refuses
