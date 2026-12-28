@@ -1,6 +1,6 @@
 # MEMORY.md — project state index
 
-Last updated: 2026-12-23
+Last updated: 2026-12-28
 
 ## Shipped
 - Savant ETL runs with the service key (PR #2 merged), combined-name column fix (#3),
@@ -57,7 +57,13 @@ Last updated: 2026-12-23
 - **Which leagues are public:** only those with a row in
   `fantrax_api.public_leagues` (owner, 2026-12-23). A renewed league has a new ID
   and needs a new row, HoD 2027 included.
-- **For the league page (Decision Engine work, no ticket yet):** filter by
+- **Hoops contracts, cap and scoring:** `sql/fantrax_api_contracts.sql` is tested
+  on a local Postgres, not applied. Rules are stored per `league_id` (owner,
+  2026-12-28: same contracts as HoD for now, but leagues may differ). Cap $300M;
+  active, bench and injured reserve count, minors do not. HoD's cap is not in it:
+  not confirmed. A renewed league needs new rows in `contract_rules` and
+  `salary_rules`.
+- **For the league page (hod-decision-engine#5):** filter by
   `league_id`, not season (Fantrax gives 2026 for both Hoops 2026-27 and HoD's
   last season). In Hoops 397 players are on two teams, one per division, so show
   the division. HoD has no player names yet (no MLB names loaded).
