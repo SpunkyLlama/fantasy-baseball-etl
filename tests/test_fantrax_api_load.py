@@ -67,8 +67,10 @@ def test_only_draft_slots_without_a_player_are_dropped():
 # ── SQL shape and per-league scoping ──────────────────────────────────────────
 
 class FakeCur:
-    def __init__(self, present=True, fail_on=None):
-        self.executed, self.present, self.fail_on = [], present, fail_on
+    rowcount = 7  # what an INSERT reports; only the roster history step reads it
+
+    def __init__(self, present=True, fail_on=None, history=False):
+        self.executed, self.present, self.fail_on, self.history = [], present, fail_on, history
 
     def execute(self, sql, params=None):
         if self.fail_on and self.fail_on in sql:
@@ -76,7 +78,9 @@ class FakeCur:
         self.executed.append((sql, params))
 
     def fetchone(self):
-        return ("fantrax_api.leagues" if self.present else None,)
+        table = self.executed[-1][1][0]  # the to_regclass() check just made
+        found = self.history if table.endswith(".roster_history") else self.present
+        return (table if found else None,)
 
     def __enter__(self):
         return self
@@ -237,3 +241,41 @@ def test_load_leaves_empty_draft_slots_out_and_reports_them(cfg, monkeypatch, re
     out = capsys.readouterr().out
     assert out.count("skipped") == 1  # L2 has no empty slots, so no line for it
     assert "skipped 2 draft slots with no player (1 of them have a pick time)" in out
+
+
+# ── weekly roster history (#93) ───────────────────────────────────────────────
+
+def _history_inserts(cur):
+    return [p for s, p in cur.executed if s.startswith("INSERT INTO fantrax_api.roster_history")]
+
+
+def test_history_is_saved_for_each_loaded_league_after_its_own_commit(cfg, monkeypatch, recorded, capsys):
+    patch_fetch(monkeypatch, bad={"L2"})
+    conn = FakeConn(FakeCur(history=True))
+    monkeypatch.setattr(ld, "connect", lambda: conn)
+    assert ld.main(["--config", cfg, "--load"]) == 1  # L2 is invalid, so it is not copied either
+    assert _history_inserts(conn.cur) == [("L1",)]
+    assert conn.commits == 2  # the load, then the copy
+    assert "saved 7 rows for this week" in capsys.readouterr().out
+
+
+def test_missing_history_table_does_not_fail_the_load(cfg, monkeypatch, recorded, capsys):
+    patch_fetch(monkeypatch)
+    conn = FakeConn(FakeCur(history=False))
+    monkeypatch.setattr(ld, "connect", lambda: conn)
+    assert ld.main(["--config", cfg, "--load"]) == 0
+    assert _history_inserts(conn.cur) == [] and conn.commits == 2
+    assert "roster history: not saved, table not found" in capsys.readouterr().out
+
+
+def test_history_failure_keeps_the_load_but_fails_the_run(cfg, monkeypatch, recorded, capsys):
+    patch_fetch(monkeypatch)
+    conn = FakeConn(FakeCur(history=True, fail_on="INSERT INTO fantrax_api.roster_history"))
+    monkeypatch.setattr(ld, "connect", lambda: conn)
+    assert ld.main(["--config", cfg, "--load"]) == 1
+    assert conn.commits == 2 and conn.rollbacks == 2  # both leagues loaded, both copies rolled back
+    assert "league load kept" in capsys.readouterr().err
+
+
+def test_history_is_never_deleted_by_a_load():
+    assert "roster_history" not in ld.CHILD_TABLES and "roster_history" not in ld.TABLES

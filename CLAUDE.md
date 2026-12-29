@@ -62,7 +62,9 @@ Hoops daily at 11:30 UTC, October to April, **live** (owner, 2026-12-28), or man
 `fantrax_api_load.py` fetches through the official API and replaces one league's
 rows in `fantrax_api.*` per transaction. HoD is never loaded by the schedule.
 Manual runs are dry by default; `league` takes the league **ID**, and blank means
-every league. A manual live run needs the owner's go-ahead.
+every league. A manual live run needs the owner's go-ahead. After each load it
+copies that league's rosters to `fantrax_api.roster_history`, once per week (#93).
+Never delete from that table: past weeks cannot be fetched again.
 
 ### Fantrax Terms and API (Terms section 8 and API page read 2026-12-20)
 
@@ -210,7 +212,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-What the suite covers (`tests/`, 172 tests as of 2026-12-28, none skipped):
+What the suite covers (`tests/`, 176 tests as of 2026-12-28, none skipped):
 - `test_savant_pipeline.py` — runs `savant_extract.py` and
   `load_savant_to_supabase.py` end to end. Both are import-time scripts, so
   `conftest.py` runs them with `runpy`, a fake `pybaseball` in `sys.modules`,
@@ -240,7 +242,8 @@ What the suite covers (`tests/`, 172 tests as of 2026-12-28, none skipped):
 - `test_fantrax_api_load.py` — `fantrax_api_load.py`: validation refuses
   empty, duplicate or orphaned data; one league is replaced per transaction
   (delete that league's rows, never `TRUNCATE`); a dry run never connects;
-  exit codes 1 (invalid league) and 2 (schema missing).
+  exit codes 1 (invalid league) and 2 (schema missing); the weekly roster copy
+  cannot undo a load.
 - `test_no_user_paths.py` — no tracked file hardcodes a user's home folder
   (Windows or macOS style; the patterns are in the test). It scans `.md` files
   too, so don't write such a path in docs. Uses `git ls-files`, so it needs a

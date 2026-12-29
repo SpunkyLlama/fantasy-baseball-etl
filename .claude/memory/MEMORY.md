@@ -67,6 +67,10 @@ Last updated: 2026-12-28
   `contract_rules` and `salary_rules`.
   Open: HoD's cap (waiting on the owner), and comparing one team's cap room with
   Fantrax, since penalties entered there are not in our totals.
+- **Roster history (#93):** one full copy per league per week, saved by the loader
+  after each load (owner, 2026-12-28). `sql/fantrax_api_roster_history.sql` is
+  tested on a local Postgres, not applied; until then the loader skips it. Not
+  public. Matchup scores (#93) come next, Hoops only.
 - **Hoops refreshes daily (#91),** 11:30 UTC, October to April, live. First
   scheduled run due 2026-12-29: check that it passed.
 - **For the league page (hod-decision-engine#5):** filter by
