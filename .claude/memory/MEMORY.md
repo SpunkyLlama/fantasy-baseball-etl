@@ -57,12 +57,18 @@ Last updated: 2026-12-28
 - **Which leagues are public:** only those with a row in
   `fantrax_api.public_leagues` (owner, 2026-12-23). A renewed league has a new ID
   and needs a new row, HoD 2027 included.
-- **Hoops contracts, cap and scoring:** `sql/fantrax_api_contracts.sql` is tested
-  on a local Postgres, not applied. Rules are stored per `league_id` (owner,
-  2026-12-28: same contracts as HoD for now, but leagues may differ). Cap $300M;
-  active, bench and injured reserve count, minors do not. HoD's cap is not in it:
-  not confirmed. A renewed league needs new rows in `contract_rules` and
-  `salary_rules`.
+- **Hoops contracts, cap and scoring are live (2026-12-28, #90).** Migration
+  `fantrax_api_contracts` (`sql/fantrax_api_contracts.sql`): views
+  `v_api_contracts`, `v_api_team_cap`, `v_api_scoring`. Checked as a signed-out
+  visitor: every roster row has contract details, no Hoops team is over the cap,
+  no write rights. Rules are stored per `league_id` (owner, 2026-12-28: same
+  contracts as HoD for now, but leagues may differ). Cap $300M; active, bench and
+  injured reserve count, minors do not. A renewed league needs new rows in
+  `contract_rules` and `salary_rules`.
+  Open: HoD's cap (waiting on the owner), and comparing one team's cap room with
+  Fantrax, since penalties entered there are not in our totals.
+- **Hoops refreshes daily (#91),** 11:30 UTC, October to April, live. First
+  scheduled run due 2026-12-29: check that it passed.
 - **For the league page (hod-decision-engine#5):** filter by
   `league_id`, not season (Fantrax gives 2026 for both Hoops 2026-27 and HoD's
   last season). In Hoops 397 players are on two teams, one per division, so show

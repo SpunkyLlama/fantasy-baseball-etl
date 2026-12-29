@@ -1,7 +1,8 @@
--- DRAFT, NOT APPLIED. Contract rules, salary cap and scoring for the Fantrax API leagues.
--- Needs sql/fantrax_api_schema.sql and sql/fantrax_api_read_views.sql first (both applied). Applying
--- this changes live Supabase: needs the owner's go-ahead first (CLAUDE.md, "Live data"). Apply it as
--- ONE migration.
+-- APPLIED 2026-12-28 to Supabase project rlwidfirrdwolaywjpca, with the owner's go-ahead, as the
+-- migration `fantrax_api_contracts`. Contract rules, salary cap and scoring for the Fantrax API
+-- leagues. Builds on sql/fantrax_api_schema.sql and sql/fantrax_api_read_views.sql. Kept here as the
+-- record. Any change to it is a live change and needs the owner's go-ahead first (CLAUDE.md, "Live
+-- data").
 --
 -- Why: the API gives each player a contract label ("1st") and a salary, but not what the label means
 -- or what the cap is. Those are typed in here from the league's rules page, one set per league_id,
