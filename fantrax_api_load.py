@@ -12,10 +12,13 @@ or when teams / rosters / standings come back empty, so a bad API response canno
 A league whose key is missing or whose fetch fails is skipped the same way.
 Draft slots with no player (a draft not held yet) are left out of draft_results and counted in the log.
 
+After a league loads, its rosters are copied to roster_history once per week (#93). That is a separate
+transaction: if it fails, the fresh load stays and the run exits 1.
+
 Env: FANTRAX_USER_AGENT (always), FANTRAX_API_KEY_<KEY> per league (see fantrax_api.py),
      SUPABASE_PASSWORD (only with --load),
      SUPABASE_HOST / SUPABASE_USER / SUPABASE_DB / SUPABASE_PORT (optional overrides).
-Exit codes: 0 ok, 1 a league failed fetch, validation or load, 2 schema missing (apply sql/ first).
+Exit codes: 0 ok, 1 a league failed fetch, validation, load or history copy, 2 schema missing (apply sql/ first).
 """
 from __future__ import annotations
 
@@ -123,6 +126,23 @@ def load_league(cur, lid: str, tables: dict[str, list[dict]]) -> dict[str, int]:
     return counts
 
 
+def save_weekly_rosters(cur, lid: str) -> int | None:
+    """Copy one league's rosters into roster_history, unless this week (from Monday, UTC) has a copy.
+
+    Returns the rows saved (0 if the week was already saved), or None if the table does not exist yet.
+    """
+    if not table_present(cur, "roster_history"):
+        return None
+    cols = "team_id, player_id, period, position, status, contract, salary"
+    cur.execute(
+        f"INSERT INTO {SCHEMA}.roster_history (league_id, week_start, {cols}) "
+        f"SELECT r.league_id, w.week_start, {cols} FROM {SCHEMA}.rosters r "
+        "CROSS JOIN (SELECT date_trunc('week', now() AT TIME ZONE 'UTC')::date AS week_start) w "
+        f"WHERE r.league_id = %s AND NOT EXISTS (SELECT 1 FROM {SCHEMA}.roster_history h "
+        "WHERE h.league_id = r.league_id AND h.week_start = w.week_start)", (lid,))
+    return cur.rowcount
+
+
 def load_players(cur, rows: list[dict]) -> int:
     if rows:
         _batch(cur, _insert_sql("players", upsert=True), [_values("players", r) for r in rows])
@@ -143,9 +163,13 @@ def connect():
     )
 
 
-def schema_present(cur) -> bool:
-    cur.execute("SELECT to_regclass(%s)", (f"{SCHEMA}.leagues",))
+def table_present(cur, name: str) -> bool:
+    cur.execute("SELECT to_regclass(%s)", (f"{SCHEMA}.{name}",))
     return cur.fetchone()[0] is not None
+
+
+def schema_present(cur) -> bool:
+    return table_present(cur, "leagues")
 
 
 def main(argv=None) -> int:
@@ -233,6 +257,20 @@ def main(argv=None) -> int:
                 conn.rollback()
                 failed.append(lid)
                 print(f"FAILED {lid}, rolled back: {type(exc).__name__}: {exc}", file=sys.stderr)
+                continue
+            try:  # after the commit above, so a problem here cannot undo the load
+                with conn.cursor() as cur:
+                    saved = save_weekly_rosters(cur, lid)
+                if saved:
+                    conn.commit()
+                print("  roster history: " + ("not saved, table not found (sql/fantrax_api_roster_history.sql)"
+                                              if saved is None else f"saved {saved} rows for this week" if saved
+                                              else "this week is already saved"))
+            except Exception as exc:
+                conn.rollback()
+                failed.append(lid)
+                print(f"FAILED roster history for {lid}, league load kept: {type(exc).__name__}: {exc}",
+                      file=sys.stderr)
         if players:
             try:
                 with conn.cursor() as cur:
