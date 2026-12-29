@@ -212,7 +212,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-What the suite covers (`tests/`, 176 tests as of 2026-12-28, none skipped):
+What the suite covers (`tests/`, 181 tests as of 2026-12-28, none skipped):
 - `test_savant_pipeline.py` — runs `savant_extract.py` and
   `load_savant_to_supabase.py` end to end. Both are import-time scripts, so
   `conftest.py` runs them with `runpy`, a fake `pybaseball` in `sys.modules`,
@@ -244,6 +244,8 @@ What the suite covers (`tests/`, 176 tests as of 2026-12-28, none skipped):
   (delete that league's rows, never `TRUNCATE`); a dry run never connects;
   exit codes 1 (invalid league) and 2 (schema missing); the weekly roster copy
   cannot undo a load.
+- `test_check_matchup_scores.py` — the temporary matchup check (#93): its public log
+  shows field names, types and counts, never league data.
 - `test_no_user_paths.py` — no tracked file hardcodes a user's home folder
   (Windows or macOS style; the patterns are in the test). It scans `.md` files
   too, so don't write such a path in docs. Uses `git ls-files`, so it needs a
