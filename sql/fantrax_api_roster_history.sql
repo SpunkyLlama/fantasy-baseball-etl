@@ -1,6 +1,7 @@
--- DRAFT, NOT APPLIED. Weekly copies of league rosters (#93). Needs sql/fantrax_api_schema.sql
--- (applied). Applying this changes live Supabase: needs the owner's go-ahead first (CLAUDE.md, "Live
--- data"). Apply it as ONE migration.
+-- APPLIED 2026-12-29 (UTC) to Supabase project rlwidfirrdwolaywjpca, with the owner's go-ahead, as the
+-- migration `fantrax_api_roster_history`. Weekly copies of league rosters (#93). Builds on
+-- sql/fantrax_api_schema.sql. Kept here as the record. Any change to it is a live change and needs the
+-- owner's go-ahead first (CLAUDE.md, "Live data").
 --
 -- Why: every load replaces a league's rows in fantrax_api.rosters, so past rosters, salaries and
 -- contracts are lost. Weekly copies are the owner's decision (2026-12-28, #93).
