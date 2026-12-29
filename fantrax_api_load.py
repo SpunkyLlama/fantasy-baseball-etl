@@ -13,12 +13,13 @@ A league whose key is missing or whose fetch fails is skipped the same way.
 Draft slots with no player (a draft not held yet) are left out of draft_results and counted in the log.
 
 After a league loads, its rosters are copied to roster_history once per week (#93). That is a separate
-transaction: if it fails, the fresh load stays and the run exits 1.
+transaction: if it fails, the fresh load stays and the run exits 1. Leagues with "matchups": true then
+get their weekly scores (fantrax_matchups.py, #93), with the same guarantee. A dry run checks one week.
 
 Env: FANTRAX_USER_AGENT (always), FANTRAX_API_KEY_<KEY> per league (see fantrax_api.py),
      SUPABASE_PASSWORD (only with --load),
      SUPABASE_HOST / SUPABASE_USER / SUPABASE_DB / SUPABASE_PORT (optional overrides).
-Exit codes: 0 ok, 1 a league failed fetch, validation, load or history copy, 2 schema missing (apply sql/ first).
+Exit codes: 0 ok, 1 a league failed fetch, validation, load, history copy or matchups, 2 schema missing (apply sql/ first).
 """
 from __future__ import annotations
 
@@ -26,9 +27,11 @@ import argparse
 import json
 import os
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import fantrax_api as fa
+import fantrax_matchups as mu
 
 SCHEMA = "fantrax_api"
 
@@ -193,6 +196,8 @@ def main(argv=None) -> int:
     failed, ok_leagues = [], []
     sport_api: dict[str, fa.FantraxApi] = {}  # any of a sport's league keys can read its player map
     fetched: dict[str, dict[str, list]] = {}
+    matchup_api: dict[str, fa.FantraxApi] = {}  # leagues that load weekly scores
+    now = datetime.now(timezone.utc)
     for lg in leagues:
         print(f"fetching {lg['key']} ({lg['league_id']}, {lg.get('sport')})")
         try:
@@ -208,6 +213,8 @@ def main(argv=None) -> int:
             print(f"  skipped {len(skipped)} draft slots with no player ({timed} of them have a pick time)")
         if lg.get("sport"):
             sport_api.setdefault(lg["sport"], api)
+        if lg.get("matchups"):
+            matchup_api[lg["league_id"]] = api
     players: list[dict] = []
     if args.players:
         for sport, api in sorted(sport_api.items()):
@@ -234,6 +241,8 @@ def main(argv=None) -> int:
         else:
             ok_leagues.append(lid)
             print("  validation: ok")
+            if not args.load and lid in matchup_api and not mu.check(matchup_api[lid], lid, now):
+                failed.append(f"matchups {lid}")
     if players:
         print(f"\nplayers: {len(players)}")
 
@@ -271,6 +280,8 @@ def main(argv=None) -> int:
                 failed.append(lid)
                 print(f"FAILED roster history for {lid}, league load kept: {type(exc).__name__}: {exc}",
                       file=sys.stderr)
+            if lid in matchup_api and not mu.load(conn, matchup_api[lid], lid, now):
+                failed.append(f"matchups {lid}")
         if players:
             try:
                 with conn.cursor() as cur:

@@ -279,3 +279,21 @@ def test_history_failure_keeps_the_load_but_fails_the_run(cfg, monkeypatch, reco
 
 def test_history_is_never_deleted_by_a_load():
     assert "roster_history" not in ld.CHILD_TABLES and "roster_history" not in ld.TABLES
+
+
+# ── weekly matchups (#93) ─────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("args, step", [([], "check"), (["--load"], "load")])
+def test_matchups_run_only_for_flagged_leagues_and_a_failure_fails_the_run(
+        cfg, tmp_path, monkeypatch, recorded, args, step):
+    config = json.loads(json.dumps(CONFIG))
+    config["leagues"][1]["matchups"] = True
+    (tmp_path / "leagues.json").write_text(json.dumps(config))
+    patch_fetch(monkeypatch)
+    conn, seen = FakeConn(FakeCur()), []
+    monkeypatch.setattr(ld, "connect", lambda: conn)
+    monkeypatch.setattr(ld.mu, "check", lambda api, lid, now: seen.append(("check", lid)))
+    monkeypatch.setattr(ld.mu, "load", lambda c, api, lid, now: seen.append(("load", lid)))
+    assert ld.main(["--config", cfg, *args]) == 1  # the stand-ins return None, which means failed
+    assert seen == [(step, "L2")]
+    assert conn.commits == (2 if args else 0)  # both leagues stay loaded

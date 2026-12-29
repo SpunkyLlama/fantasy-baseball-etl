@@ -17,7 +17,8 @@
       "key": "hoops",
       "name": "H🏀🏀Ps",
       "sport": "NBA",
-      "contracts": true
+      "contracts": true,
+      "matchups": true
     }
   ]
 }
